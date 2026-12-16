@@ -229,9 +229,28 @@ def fetch_yfinance(ticker: str, max_years: int = 4) -> CompanyData:
         financials=fin,
         source=f"Yahoo Finance via yfinance, pulled {date.today().isoformat()}",
         fy_end=pd.Timestamp(cols[-1]).date().isoformat(),
-        beta=float(info["beta"]) if info.get("beta") else None,
+        beta=float(info["beta"]) if info.get("beta") else price_beta(ticker),
         country=info.get("country"),
     )
+
+
+_MARKET: dict = {}
+
+
+def price_beta(ticker: str) -> float | None:
+    """Beta from 5 years of monthly returns against the S&P 500 (Yahoo's own method). Used when
+    Yahoo's company profile, which carries its beta, is blocked (it is for many cloud servers)."""
+    try:
+        import yfinance as yf
+        if "spx" not in _MARKET:
+            _MARKET["spx"] = yf.Ticker("^GSPC").history(period="5y", interval="1mo")["Close"]
+        stock = yf.Ticker(ticker).history(period="5y", interval="1mo")["Close"]
+        r = pd.concat([stock, _MARKET["spx"]], axis=1, join="inner").pct_change().dropna()
+        if len(r) < 24:
+            return None
+        return float(r.iloc[:, 0].cov(r.iloc[:, 1]) / r.iloc[:, 1].var())
+    except Exception:
+        return None
 
 
 def yf_price(ticker: str) -> float | None:
@@ -610,7 +629,8 @@ def fetch_auto(ticker: str, max_years: int, sec_user_agent: str | None = None,
             if sec_basic and shares_ < 0.85 * sec_basic:
                 shares_ = sec_basic
                 ed.source += " (share count: SEC basic weighted-average shares, all classes)"
-            return replace(ed, name=yf_cd.name, sector=yf_cd.sector, price=yf_cd.price,
+            name = ed.name if yf_cd.name == ticker.upper() else yf_cd.name   # Yahoo profile blocked
+            return replace(ed, name=name, sector=yf_cd.sector, price=yf_cd.price,
                            sec_financials=sec_raw, alt_financials=yf_cd.financials.copy(),
                            shares=shares_, beta=yf_cd.beta, currency=yf_cd.currency,
                            country=yf_cd.country,

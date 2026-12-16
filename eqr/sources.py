@@ -63,8 +63,8 @@ def _get(url: str, params: dict, headers: dict | None = None):
     data = r.json()
     if isinstance(data, dict):
         msg = data.get("Error Message") or data.get("error") or data.get("Note") or data.get("Information")
-        if msg:
-            raise SourceError(str(msg)[:200])
+        if msg:     # providers echo the API key in some messages, so never pass their text on
+            raise SourceError("daily limit reached" if "limit" in str(msg).lower() else "the provider returned an error")
     with open(path, "w") as f:
         json.dump(data, f)
     return data
@@ -162,7 +162,7 @@ def fetch_all(ticker: str) -> tuple[dict[str, pd.DataFrame], dict[str, str]]:
         try:
             found[NAMES[k]] = fn(ticker, have[k])
         except (SourceError, ValueError, KeyError, TypeError) as e:
-            missing[NAMES[k]] = str(e)
+            missing[NAMES[k]] = str(e).replace(have[k], "[key]")
         except Exception as e:          # network errors: skip the source, keep the tool working
             missing[NAMES[k]] = f"unavailable ({type(e).__name__})"
     return found, missing
