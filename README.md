@@ -1,7 +1,10 @@
 # Intrinsic: equity research and DCF valuation
 
-A local web app that values a public company with a discounted cash flow (DCF) model built on
+A web app that values a public company with a discounted cash flow (DCF) model built on
 **your own assumptions**, then hands you the full model as a working Excel file.
+
+**Try it:** https://equity-research-web-c3qz.onrender.com (free hosting: the first visit after a quiet
+spell can take up to a minute to wake the site up).
 
 ![Search for a company](docs/1-search.jpg)
 
