@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intrinsic: value a stock with your own assumptions</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b0f1a'/%3E%3Cpath d='M7 22l6-7 5 4 7-10' fill='none' stroke='%235eead4' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+ --bg:#070a12;--glass:rgba(255,255,255,.035);--glass2:rgba(255,255,255,.06);
+ --line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
+ --ink:#eef2fb;--ink2:#b7c0d6;--mute:#7b86a3;
+ --mint:#5eead4;--violet:#a78bfa;--sky:#7dd3fc;--amber:#fbbf24;
+ --good:#34d399;--bad:#fb7185;
+ --grad:linear-gradient(120deg,#5eead4 0%,#7dd3fc 45%,#a78bfa 100%);
+ --serif:"Iowan Old Style","Palatino Linotype",Palatino,"New York",Georgia,serif;
+ --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Inter,Arial,sans-serif;
+ --num:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+ --r:20px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-2;
+ background:radial-gradient(900px 600px at 85% -10%,rgba(167,139,250,.22),transparent 60%),
+ radial-gradient(800px 600px at -10% 20%,rgba(94,234,212,.14),transparent 60%),
+ radial-gradient(700px 500px at 50% 110%,rgba(125,211,252,.10),transparent 60%),var(--bg)}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+ background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+ background-size:56px 56px;mask-image:radial-gradient(ellipse at 50% 0%,#000 10%,transparent 70%)}
+.wrap{max-width:1100px;margin:0 auto;padding:0 24px}
+::selection{background:rgba(94,234,212,.3)}
+:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+
+/* nav */
+nav{position:sticky;top:0;z-index:20;backdrop-filter:blur(14px) saturate(1.4);background:rgba(7,10,18,.6);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;height:60px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--serif);font-size:20px;letter-spacing:.2px}
+.brand svg{width:28px;height:28px}
+.steps{display:flex;gap:6px;font-size:13px;color:var(--mute)}
+.steps a{color:inherit;text-decoration:none;padding:5px 11px;border-radius:999px;border:1px solid transparent}
+.steps a.on{color:var(--ink);border-color:var(--line2);background:var(--glass2)}
+
+/* hero */
+.hero{padding:96px 0 56px;text-align:center}
+.hero h1{font-family:var(--serif);font-weight:500;font-size:clamp(40px,6.4vw,76px);line-height:1.04;letter-spacing:-1.2px;margin:0 auto 18px;max-width:14ch}
+.hero p{color:var(--ink2);font-size:18px;max-width:56ch;margin:0 auto}
+.search{margin:40px auto 0;max-width:820px;display:grid;grid-template-columns:1fr 1.5fr auto;gap:6px;padding:7px;border-radius:22px;background:rgba(255,255,255,.05);border:1px solid var(--line2);
+ box-shadow:0 20px 80px -20px rgba(94,234,212,.25),0 30px 120px -30px rgba(167,139,250,.35)}
+.search label{display:block;text-align:left;padding:8px 16px;border-radius:16px;transition:background .2s}
+.search label:focus-within{background:rgba(255,255,255,.05)}
+.search label span{display:block;font-size:13px;color:var(--mute)}
+.search input{all:unset;width:100%;font-size:18px;color:var(--ink);padding:2px 0}
+.search input::placeholder{color:#4b5573}
+#ticker{text-transform:uppercase;letter-spacing:.5px}
+.try{margin-top:18px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--mute)}
+.try button{all:unset;cursor:pointer;font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--ink2)}
+.try button:hover{border-color:var(--mint);color:var(--mint)}
+.try button:focus-visible{outline:2px solid var(--mint)}
+
+/* buttons */
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:600;padding:14px 24px;border-radius:16px;color:#05101a;
+ background:var(--grad);background-size:160% 100%;box-shadow:0 10px 30px -10px rgba(94,234,212,.6);transition:background-position .4s,transform .1s;white-space:nowrap}
+.btn:hover{background-position:100% 0}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.btn.ghost{background:var(--glass2);color:var(--ink);box-shadow:none;border:1px solid var(--line2);padding:10px 16px;font-size:14px}
+.btn.ghost:hover{border-color:var(--mint);color:var(--mint)}
+.btn[disabled]{opacity:.6;pointer-events:none}
+.spin{width:16px;height:16px;border:2px solid rgba(5,16,26,.25);border-top-color:#05101a;border-radius:50%;animation:s .8s linear infinite;display:none}
+.busy .spin{display:inline-block}
+@keyframes s{to{transform:rotate(360deg)}}
+
+/* loading */
+.loading{max-width:460px;margin:34px auto 0;text-align:left}
+.loading .bar{height:3px;border-radius:3px;background:var(--line);overflow:hidden}
+.loading .bar i{display:block;height:100%;width:40%;background:var(--grad);animation:slide 1.4s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(-100%)}100%{transform:translateX(260%)}}
+.loading ul{list-style:none;padding:0;margin:16px 0 0;font-size:14px;color:var(--mute)}
+.loading li{padding:3px 0} .loading li.on{color:var(--ink)} .loading li.ok{color:var(--mint)}
+.loading li::before{content:"○";display:inline-block;width:22px} .loading li.on::before{content:"◐"} .loading li.ok::before{content:"●"}
+.err{color:var(--bad);margin-top:16px;font-size:14px}
+
+/* sections */
+section{padding:34px 0}
+.panel{background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:var(--r);padding:32px;backdrop-filter:blur(8px)}
+.step{font-size:14px;color:var(--mint);margin:0 0 6px}
+h2{font-family:var(--serif);font-weight:500;font-size:clamp(28px,3.6vw,40px);letter-spacing:-.5px;line-height:1.1;margin:0 0 6px}
+h3{font-size:15px;color:var(--ink2);font-weight:600;margin:30px 0 12px}
+.sub{color:var(--ink2);margin:0 0 22px;max-width:62ch}
+
+/* company */
+.co{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap}
+.co .tick{font-family:var(--sans);font-size:14px;font-weight:600;color:var(--mint);border:1px solid rgba(94,234,212,.35);background:rgba(94,234,212,.08);padding:2px 9px;border-radius:8px;vertical-align:middle;margin-left:12px;letter-spacing:.5px}
+.bigprice{font-family:var(--num);font-size:38px;letter-spacing:-1px;text-align:right}
+.bigprice small{display:block;font-family:var(--sans);font-size:13px;color:var(--mute);letter-spacing:0}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:26px}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--glass)}
+.kpi span{display:block;font-size:13px;color:var(--mute)}
+.kpi strong{display:block;font-family:var(--num);font-weight:500;font-size:24px;letter-spacing:-.5px;margin-top:4px}
+.up{color:var(--good)} .down{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:13px;padding:6px 13px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--mute)}
+.chip i{width:7px;height:7px;border-radius:50%;background:#3b4560}
+.chip.on{color:var(--ink);border-color:rgba(94,234,212,.3)} .chip.on i{background:var(--mint);box-shadow:0 0 10px var(--mint)}
+.note{border-radius:12px;padding:12px 16px;margin:10px 0 0;font-size:14px;color:#fde68a;background:rgba(251,191,36,.07);border:1px solid rgba(251,191,36,.22);display:flex;gap:10px}
+.note::before{content:"!";flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(251,191,36,.2);font-weight:700;font-size:12px}
+.note.bad{color:#fecdd3;background:rgba(251,113,133,.07);border-color:rgba(251,113,133,.25)} .note.bad::before{background:rgba(251,113,133,.22)}
+.split{display:grid;grid-template-columns:1.35fr 1fr;gap:28px}
+.chart{width:100%;height:auto;display:block}
+
+/* tables */
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+td{font-family:var(--num);font-size:13.5px}
+th:first-child,td:first-child{text-align:left;font-family:var(--sans);font-size:14px}
+th{color:var(--mute);font-weight:500;font-size:13px}
+tr.group td{color:var(--violet);font-family:var(--sans);font-size:14px;font-weight:600;padding-top:22px;border-bottom-color:transparent}
+td.past{color:var(--mute)}
+th.fut{color:var(--mint)}
+td input{all:unset;box-sizing:border-box;width:84px;text-align:right;font-family:var(--num);font-size:14px;padding:8px 10px;border-radius:10px;background:rgba(94,234,212,.05);border:1px solid rgba(94,234,212,.18);color:var(--ink)}
+td input:hover{border-color:rgba(94,234,212,.4)}
+td input:focus{border-color:var(--mint);background:rgba(94,234,212,.1);box-shadow:0 0 0 4px rgba(94,234,212,.12)}
+.yes{color:var(--good);font-family:var(--sans)} .no{color:var(--mute);font-family:var(--sans);font-size:12px}
+.overrides{display:grid;grid-template-columns:1fr 1fr auto;gap:14px;align-items:end;margin-top:8px}
+.field span{display:block;font-size:13px;color:var(--mute);margin-bottom:6px}
+.field input{all:unset;box-sizing:border-box;width:100%;font-family:var(--num);padding:13px 14px;border-radius:14px;background:var(--glass2);border:1px solid var(--line2);color:var(--ink)}
+.field input:focus{border-color:var(--mint);box-shadow:0 0 0 4px rgba(94,234,212,.12)}
+.hint{color:var(--mute);font-size:13px;max-width:80ch}
+
+/* result: the one loud moment */
+.result{display:grid;grid-template-columns:auto 1fr;gap:48px;align-items:center}
+.value small{font-size:14px;color:var(--mute)}
+.value .num{font-family:var(--serif);font-size:clamp(68px,10vw,120px);line-height:1;letter-spacing:-3px;margin:6px 0 14px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:600}
+.pill.up{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.3)} .pill.down{background:rgba(251,113,133,.1);border:1px solid rgba(251,113,133,.3)}
+.ff{width:100%;max-width:520px;height:auto;display:block}
+.ff circle{transition:cx .9s cubic-bezier(.2,.8,.2,1)}
+
+/* excel */
+.xl{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.opt{border:1px solid var(--line);border-radius:16px;padding:26px;background:var(--glass);display:flex;flex-direction:column;gap:12px}
+.opt h4{font-family:var(--serif);font-weight:500;font-size:24px;margin:0}
+.opt p{margin:0;color:var(--ink2);font-size:14px;flex:1}
+.drop{display:block;border:1.5px dashed rgba(167,139,250,.4);border-radius:14px;padding:22px;text-align:center;color:var(--ink2);cursor:pointer;font-size:14px}
+.drop:hover,.drop.over{background:rgba(167,139,250,.08);border-color:var(--violet);color:var(--ink)}
+.drop:focus-within{outline:2px solid var(--violet)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+footer{color:var(--mute);font-size:13px;text-align:center;padding:40px 0 60px}
+[hidden]{display:none!important}
+#tplTable td:nth-child(-n+3),#tplTable th:nth-child(-n+3){text-align:left;font-family:var(--sans)}
+#tplTable td:last-child{white-space:normal;font-size:12px;color:var(--ink2);font-family:var(--sans)}
+@media (max-width:860px){.search,.split,.result,.xl,.overrides{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.steps{display:none}.bigprice{text-align:left}.result{gap:20px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+ <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.12)"/><path d="M7 22l6-7 5 4 7-10" fill="none" stroke="url(#g)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Intrinsic</div>
+ <div class="steps"><a href="#top" class="on">Company</a><a href="#company">Overview</a><a href="#assume">Assumptions</a><a href="#result">Value</a><a href="#excel">Excel</a></div>
+</div></nav>
+
+<header class="hero wrap" id="top">
+ <h1>What is a share worth to you?</h1>
+ <p>Type a ticker. We pull six years of filings, you decide how the next five go, and you get a price per share and the Excel model behind it.</p>
+ <form id="loadForm" class="search" autocomplete="off">
+  <label><span>Ticker</span><input id="ticker" placeholder="NVDA" required spellcheck="false" maxlength="10"></label>
+  <label><span>Peers, up to 5</span><input id="peers" placeholder="AMD, AVGO, QCOM" spellcheck="false"></label>
+  <button class="btn" id="loadBtn"><span class="spin"></span>Load company</button>
+ </form>
+ <div class="try">Or try
+  <button type="button" data-t="NVDA" data-p="AMD, AVGO, QCOM, INTC">NVIDIA</button>
+  <button type="button" data-t="AAPL" data-p="MSFT, GOOGL, DELL, HPQ">Apple</button>
+  <button type="button" data-t="COST" data-p="WMT, TGT, BJ, DG">Costco</button>
+  <button type="button" data-t="NKE" data-p="DECK, LULU, SKX, VFC">Nike</button>
+ </div>
+ <div class="loading" id="loading" hidden>
+  <div class="bar"><i></i></div>
+  <ul id="loadSteps"><li>Reading 10-K filings from SEC EDGAR</li><li>Pulling price, shares and beta from Yahoo</li><li>Cross-checking with Alpha Vantage and Finnhub</li><li>Checking your peers</li><li>Getting today's Treasury yield</li></ul>
+ </div>
+ <div class="err" id="status" role="alert"></div>
+</header>
+
+<main class="wrap" id="company" hidden>
+<section>
+ <div class="panel">
+  <div class="co">
+   <div><p class="step">Step 1 of 4</p><h2><span id="name"></span><span class="tick" id="tick"></span></h2><div class="hint" id="srcLine"></div></div>
+   <div class="bigprice"><small>Share price today</small><span id="priceNow"></span></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <h3>Where the numbers come from</h3><div class="chips" id="chips"></div>
+  <div id="warnings"></div>
+  <div class="split">
+   <div><h3>Revenue and operating margin</h3><svg class="chart" id="chart" viewBox="0 0 560 240" role="img" aria-label="Revenue and operating margin by year"></svg></div>
+   <div><h3>Peers</h3><div class="scroll"><table id="peerTable"></table></div></div>
+  </div>
+  <h3>Financials, $ millions</h3><div class="scroll"><table id="fin"></table></div>
+ </div>
+</section>
+
+<section id="assume">
+ <div class="panel">
+  <p class="step">Step 2 of 4</p>
+  <h2>Your view of the next five years</h2>
+  <p class="sub">Enter each line as a percentage. Typing the first year fills the rest of its row. The grey columns are what the company actually reported.</p>
+  <button type="button" class="btn ghost" id="copyBtn">Copy last year into empty boxes</button>
+  <form id="valueForm">
+   <div class="scroll" style="margin-top:12px"><table id="inputs"></table></div>
+   <h3>Terminal value, optional</h3>
+   <div class="overrides">
+    <label class="field"><span>Exit multiple, EV/EBITDA</span><input id="mult" type="number" step="0.1" min="0.1" max="200" placeholder="peer median"></label>
+    <label class="field"><span>Perpetuity growth, %</span><input id="pgr" type="number" step="0.1" min="-5" max="10" placeholder="2.5"></label>
+    <button class="btn" id="calcBtn"><span class="spin"></span>Calculate my value</button>
+   </div>
+   <p class="hint" id="multHint"></p>
+   <div class="err" id="formError" role="alert"></div>
+  </form>
+ </div>
+</section>
+
+<section id="result" hidden>
+ <div class="panel">
+  <p class="step">Step 3 of 4</p>
+  <div class="result">
+   <div class="value">
+    <small>Your value per share</small>
+    <div class="num" id="price">$0.00</div>
+    <span class="pill" id="upside"></span>
+   </div>
+   <svg class="ff" id="bars" viewBox="0 0 470 210" role="img" aria-label="Value by method compared with today's price"></svg>
+  </div>
+  <div id="valueWarnings"></div>
+  <div class="split">
+   <div><h3>Your projection, $ millions</h3><div class="scroll"><table id="proj"></table></div></div>
+   <div><h3>Discount rate</h3><table id="detail"></table></div>
+  </div>
+ </div>
+</section>
+
+<section id="excel">
+ <div class="panel">
+  <p class="step">Step 4 of 4</p>
+  <h2>Take it into Excel</h2>
+  <p class="sub">Download the full model, or upload your own template and the numbers go where they belong.</p>
+  <div class="xl">
+   <div class="opt">
+    <h4>Full DCF model</h4>
+    <p>Financials, peers, the data check across four sources, WACC, your projection and sensitivity tables, all as live formulas.</p>
+    <div><button type="button" class="btn" id="excelBtn"><span class="spin"></span>Download model</button></div>
+   </div>
+   <div class="opt">
+    <h4>Your own template</h4>
+    <p>Each figure goes where your row labels and year headers match. Formulas are never overwritten, and your assumptions are added if every box is filled.</p>
+    <label class="drop" id="drop"></label>
+   </div>
+  </div>
+  <div class="err" id="xlError" role="alert"></div>
+  <div id="tplResult" hidden>
+   <h3>Cells filled</h3>
+   <p class="hint" id="tplSummary"></p>
+   <div class="scroll" style="max-height:340px;overflow-y:auto"><table id="tplTable"></table></div>
+  </div>
+ </div>
+</section>
+</main>
+<footer>For education and research, not investment advice. Check key figures against the company's 10-K.</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const GROUPS=[["Income statement",[["growth","Revenue growth"],["cogs","Cost of revenue"],["sga","SG&A"],["rnd","R&D"],["other","Other operating costs"],["tax","Tax rate"]]],
+ ["Investment",[["capex","CapEx"],["da","Depreciation & amortization"]]],
+ ["Working capital, % of revenue",[["receivables","Receivables"],["inventory","Inventory"],["prepaid","Prepaid & other"],["payables","Payables"],["accrued","Accrued liabilities"],["deferred","Deferred revenue"]]]];
+const FIELDS=GROUPS.flatMap(g=>g[1]);
+const LABEL={revenue:"Revenue",operating_income:"Operating income",net_income:"Net income",d_and_a:"D&A",capex:"CapEx",price:"Share price",shares:"Shares outstanding",beta:"Beta",risk_free:"Risk-free rate",total_debt:"Total debt",cash:"Cash",...Object.fromEntries(FIELDS)};
+let data=null;
+function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e}
+function table(node,head,rows){node.replaceChildren();if(head.some(Boolean)){const h=el("tr");head.forEach(t=>h.append(el("th",t)));node.append(h)}
+ rows.forEach(r=>{const tr=el("tr");r.forEach(c=>{const td=el("td");if(c instanceof Node)td.append(c);else td.textContent=c;tr.append(td)});node.append(tr)})}
+const money=v=>v==null?"n/a":"$"+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const mm=v=>v==null?"n/a":Math.round(v/1e6).toLocaleString();
+const big=v=>v==null?"n/a":Math.abs(v)>=1e12?"$"+(v/1e12).toFixed(2)+"T":Math.abs(v)>=1e9?"$"+(v/1e9).toFixed(1)+"B":"$"+Math.round(v/1e6)+"M";
+const pct=v=>v==null?"n/a":(v*100).toFixed(1)+"%";
+const times=v=>v==null?"n/a":v.toFixed(1)+"x";
+function busy(btn,on){btn.disabled=on;btn.classList.toggle("busy",on)}
+function notes(node,list,cls){node.replaceChildren(...list.map(w=>el("div",w,"note"+(cls?" "+cls:""))))}
+async function post(url,body){
+ const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ if(!res.ok){let m="Request failed.";try{m=(await res.json()).error}catch{}throw new Error(m)}
+ return res}
+const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
+function countUp(node,to){if(reduced){node.textContent=money(to);return}const t0=performance.now(),d=900;
+ (function f(t){const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);node.textContent=money(to*e);if(k<1)requestAnimationFrame(f)})(t0)}
+
+const navIds=["top","company","assume","result","excel"];
+const spy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const i=navIds.indexOf(e.target.id);document.querySelectorAll(".steps a").forEach((a,j)=>a.classList.toggle("on",j===i))}}),{rootMargin:"-45% 0px -50% 0px"});
+navIds.forEach(id=>spy.observe($(id)));
+
+document.querySelectorAll(".try button").forEach(b=>b.onclick=()=>{$("ticker").value=b.dataset.t;$("peers").value=b.dataset.p;$("loadForm").requestSubmit()});
+
+let ticker=null;
+function loadingSteps(on){const li=[...$("loadSteps").children];clearInterval(ticker);$("loading").hidden=!on;if(!on)return;
+ let i=0;li.forEach(l=>l.className="");li[0].className="on";
+ ticker=setInterval(()=>{if(i<li.length-1){li[i].className="ok";li[++i].className="on"}},4500)}
+
+$("loadForm").onsubmit=async e=>{e.preventDefault();busy($("loadBtn"),true);$("company").hidden=true;$("result").hidden=true;$("status").textContent="";loadingSteps(true);
+ try{data=await (await post("/api/load",{ticker:$("ticker").value,peers:$("peers").value})).json();loadingSteps(false);show()}
+ catch(err){loadingSteps(false);$("status").textContent=err.message}
+ busy($("loadBtn"),false)};
+
+function chart(years){
+ const svg=$("chart");svg.replaceChildren();const NS="http://www.w3.org/2000/svg";
+ const mk=(t,a,txt)=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);if(txt!=null)n.textContent=txt;svg.append(n);return n};
+ const defs=document.createElementNS(NS,"defs");defs.innerHTML='<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset="1" stop-color="#7dd3fc" stop-opacity=".15"/></linearGradient><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#5eead4"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>';svg.append(defs);
+ const rev=years.map(y=>data.financials[y].revenue||0),mar=years.map(y=>{const f=data.financials[y];return f.revenue&&f.operating_income!=null?f.operating_income/f.revenue:null});
+ const W=560,H=240,L=8,B=30,T=108,MT=30,MB=74,max=Math.max(...rev)||1,bw=(W-L*2)/years.length;
+ const ms=mar.filter(m=>m!=null),lo=Math.min(0,...ms),hi=Math.max(0.1,...ms)*1.12;
+ mk("text",{x:L,y:12,"font-size":12,fill:"#c4b5fd"},"Operating margin");
+ mk("text",{x:L,y:T-16,"font-size":12,fill:"#7dd3fc"},"Revenue");
+ years.forEach((y,i)=>{const h=(H-B-T)*rev[i]/max,x=L+i*bw+bw*0.22;
+  mk("rect",{x,y:H-B-h,width:bw*0.56,height:h,rx:6,fill:"url(#bg)"});
+  mk("text",{x:x+bw*0.28,y:H-10,"text-anchor":"middle","font-size":12,fill:"#7b86a3"},"FY"+y);
+  mk("text",{x:x+bw*0.28,y:H-B-h-8,"text-anchor":"middle","font-size":12,fill:"#b7c0d6"},big(rev[i]))});
+ const pts=mar.map((m,i)=>m==null?null:[L+i*bw+bw/2,MT+(MB-MT)*(1-(m-lo)/(hi-lo)),m]).filter(Boolean);
+ if(pts.length>1){mk("polyline",{points:pts.map(p=>p[0]+","+p[1]).join(" "),fill:"none",stroke:"url(#lg)","stroke-width":2.5,"stroke-linejoin":"round"});
+  pts.forEach(p=>{mk("circle",{cx:p[0],cy:p[1],r:4,fill:"#070a12",stroke:"#a78bfa","stroke-width":2});
+   mk("text",{x:p[0],y:p[1]-10,"text-anchor":"middle","font-size":12,fill:"#c4b5fd"},pct(p[2]))})}}
+
+function show(){
+ $("company").hidden=false;$("tplResult").hidden=true;$("xlError").textContent="";
+ $("name").textContent=data.name;$("tick").textContent=data.ticker;$("priceNow").textContent=money(data.price);
+ $("srcLine").textContent="Statements from "+data.source.split(":")[0].split(" (")[0];
+ const years=Object.keys(data.financials),l=data.financials[years.at(-1)],p=data.financials[years.at(-2)]||{};
+ const g=p.revenue?l.revenue/p.revenue-1:null,m=l.revenue?l.operating_income/l.revenue:null,fm=l.revenue&&l.free_cash_flow!=null?l.free_cash_flow/l.revenue:null;
+ const kp=[["Revenue, FY"+years.at(-1),big(l.revenue),""],["Revenue growth",pct(g),g==null?"":g>=0?"up":"down"],["Operating margin",pct(m),""],["Free cash flow margin",pct(fm),""]];
+ $("kpis").replaceChildren(...kp.map(([a,b,c])=>{const d=el("div",null,"kpi");d.append(el("span",a),el("strong",b,c));return d}));
+ $("chips").replaceChildren(...data.sources.map(s=>{const c=el("span",null,"chip"+(s.ok?" on":""));c.title=s.note;c.append(el("i"),el("span",s.ok?s.name:s.name+", "+s.note));return c}));
+ notes($("warnings"),data.warnings);chart(years);
+ table($("fin"),["",...years.map(y=>"FY"+y)],[["Revenue","revenue"],["Operating income","operating_income"],["Net income","net_income"],["Free cash flow","free_cash_flow"],["Total debt","total_debt"],["Cash & investments","cash"]]
+  .map(([n,k])=>[n,...years.map(y=>mm(data.financials[y][k]))]));
+ table($("peerTable"),["Ticker","Beta","EV/EBITDA","In discount rate"],data.peers.map(p=>[p.ticker,p.beta==null?"n/a":p.beta.toFixed(2),times(p.ev_ebitda),el("span",p.used?"Yes":"No: "+p.reason,p.used?"yes":"no")]));
+ const past=Object.keys(data.history.growth).slice(-3),next=+past.at(-1);
+ const t=$("inputs");t.replaceChildren();const h=el("tr");h.append(el("th",""));
+ past.forEach(y=>h.append(el("th","FY"+y)));[1,2,3,4,5].forEach(i=>h.append(el("th","FY"+(next+i),"fut")));t.append(h);
+ for(const [group,rows] of GROUPS){const gr=el("tr",null,"group");const gc=el("td",group);gc.colSpan=past.length+6;gr.append(gc);t.append(gr);
+  for(const [key,label] of rows){const tr=el("tr");tr.append(el("td",label));
+   past.forEach(y=>tr.append(el("td",pct(data.history[key][y]),"past")));
+   const boxes=[0,1,2,3,4].map(i=>{const inp=el("input");Object.assign(inp,{type:"number",step:"any",min:-100,max:500,required:true,placeholder:"–"});
+    inp.dataset.key=key;inp.setAttribute("aria-label",`${label}, FY${next+1+i}, percent`);const td=el("td");td.append(inp);tr.append(td);return inp});
+   boxes[0].onchange=()=>boxes.slice(1).forEach(b=>{if(b.value==="")b.value=boxes[0].value});
+   t.append(tr)}}
+ $("mult").value="";$("pgr").value="";$("formError").textContent="";
+ $("multHint").textContent=`Left empty, the exit multiple is the peer median (${times(data.exit_multiple)}), capped so it never implies more than 3% growth forever. Today's risk-free rate is ${pct(data.risk_free)}.`;
+ setTimeout(()=>$("company").scrollIntoView({behavior:"smooth"}),60)}
+
+$("copyBtn").onclick=()=>{for(const [key] of FIELDS){if(key==="growth")continue;
+ const v=Object.values(data.history[key]).at(-1);document.querySelectorAll(`[data-key="${key}"]`).forEach(b=>{if(b.value==="")b.value=((v??0)*100).toFixed(2)})}
+ $("formError").style.color="var(--mint)";$("formError").textContent="Copied last year's figures. Revenue growth is still yours to set."};
+
+function payload(){const inputs={};for(const [key] of FIELDS)inputs[key]=[...document.querySelectorAll(`[data-key="${key}"]`)].map(b=>b.value===""?null:+b.value);
+ return {id:data.id,inputs,exit_multiple:$("mult").value===""?null:+$("mult").value,perpetuity_growth:$("pgr").value===""?null:+$("pgr").value}}
+
+function football(v){
+ const svg=$("bars");svg.replaceChildren();const NS="http://www.w3.org/2000/svg";
+ const mk=(t,a,txt)=>{const n=document.createElementNS(NS,t);for(const k in a)n.setAttribute(k,a[k]);if(txt!=null)n.textContent=txt;svg.append(n);return n};
+ const vals=[v.price_exit_multiple,v.price_perpetuity,v.price_blended,v.current_price];
+ const mid=(Math.min(...vals)+Math.max(...vals))/2,half=Math.max((Math.max(...vals)-Math.min(...vals))*0.7,v.current_price*0.15);
+ const lo=mid-half,hi=mid+half,W=470,L=136,R=28,x=p=>L+(p-lo)/(hi-lo)*(W-L-R);
+ const a=Math.min(v.price_exit_multiple,v.price_perpetuity),z=Math.max(v.price_exit_multiple,v.price_perpetuity);
+ mk("rect",{x:x(a)-2,y:10,width:Math.max(4,x(z)-x(a)+4),height:150,rx:6,fill:"rgba(167,139,250,.12)"});
+ const rows=[["Exit multiple",v.price_exit_multiple,"#b7c0d6"],["Perpetuity growth",v.price_perpetuity,"#b7c0d6"],["Your value",v.price_blended,"#5eead4"]];
+ rows.forEach(([n,p,c],i)=>{const y=34+i*50;
+  mk("text",{x:0,y:y+5,"font-size":14,fill:"#b7c0d6"},n);
+  mk("line",{x1:L,x2:W-R,y1:y,y2:y,stroke:"rgba(255,255,255,.1)"});
+  const dot=mk("circle",{cx:x(lo),cy:y,r:i===2?8:6,fill:c});
+  if(i===2)dot.setAttribute("style","filter:drop-shadow(0 0 8px #5eead4)");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>dot.setAttribute("cx",x(p))));
+  mk("text",{x:x(p),y:y-14,"text-anchor":"middle","font-size":13,"font-weight":600,fill:c},money(p))});
+ for(let k=0;k<5;k++){const p=lo+(hi-lo)*k/4;mk("text",{x:x(p),y:184,"text-anchor":"middle","font-size":12,fill:"#7b86a3"},"$"+Math.round(p))}
+ const cx=x(v.current_price);
+ mk("line",{x1:cx,x2:cx,y1:6,y2:166,stroke:"#e2e8f0","stroke-width":1.5,"stroke-dasharray":"4 4"});
+ mk("text",{x:cx,y:204,"text-anchor":"middle","font-size":13,fill:"#e2e8f0"},"Today "+money(v.current_price))}
+
+$("valueForm").oninput=()=>{$("result").hidden=true};
+$("valueForm").onsubmit=async e=>{e.preventDefault();$("formError").style.color="";$("formError").textContent="";busy($("calcBtn"),true);
+ try{const v=await (await post("/api/value",payload())).json();
+  $("result").hidden=false;countUp($("price"),v.price_blended);
+  const up=v.upside_blended>=0;$("upside").className="pill "+(up?"up":"down");
+  $("upside").textContent=`${up?"▲":"▼"} ${pct(Math.abs(v.upside_blended))} ${up?"above":"below"} today's price`;
+  football(v);notes($("valueWarnings"),v.warnings,"bad");
+  table($("detail"),["",""],[["WACC",pct(v.wacc)],["Beta",v.beta.toFixed(2)],["Cost of equity",pct(v.cost_of_equity)],["After-tax cost of debt",pct(v.cost_of_debt_after_tax)],["Exit multiple",times(v.exit_multiple)],["Perpetuity growth",pct(v.perpetuity_growth)]]);
+  const y=+Object.keys(data.financials).at(-1);
+  table($("proj"),["",...[1,2,3,4,5].map(i=>"FY"+(y+i))],[["Revenue",...v.projected_revenue.map(mm)],["Operating margin",...v.projected_ebit_margin.map(pct)],["Free cash flow",...v.projected_ufcf.map(mm)]]);
+  setTimeout(()=>$("result").scrollIntoView({behavior:"smooth"}),50)}
+ catch(err){$("formError").textContent=err.message;$("result").hidden=true}
+ busy($("calcBtn"),false)};
+
+function save(blob,name){const a=el("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$("excelBtn").onclick=async()=>{$("xlError").textContent="";busy($("excelBtn"),true);
+ try{save(await (await post("/api/excel",payload())).blob(),data.ticker+"_research.xlsx")}
+ catch(err){$("xlError").textContent=err.message==="Fill in every box before calculating."?"The model needs every box in step 2 filled in.":err.message}
+ busy($("excelBtn"),false)};
+
+async function upload(file){
+ $("xlError").textContent="";$("tplResult").hidden=true;
+ if(!file)return; if(!/\.(xlsx|xlsm)$/i.test(file.name)){$("xlError").textContent="Upload an Excel workbook (.xlsx or .xlsm).";return}
+ if(file.size>8*1024*1024){$("xlError").textContent="The template is larger than 8 MB.";return}
+ $("drop").textContent="Filling "+file.name+"…";
+ try{const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(",")[1]);r.onerror=no;r.readAsDataURL(file)});
+  const res=await (await post("/api/template",{...payload(),file:b64,filename:file.name})).json();
+  const bytes=Uint8Array.from(atob(res.file),c=>c.charCodeAt(0));
+  save(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),res.filename);
+  $("tplResult").hidden=false;
+  $("tplSummary").textContent=`${res.written.length} cells filled and downloaded as ${res.filename}.`+(res.used_inputs?" Your assumptions were included.":" Your assumptions were left out because some boxes in step 2 are empty.")+
+   (res.missing.length?" Not found in your template: "+res.missing.map(k=>LABEL[k]||k).join(", ")+".":"");
+  table($("tplTable"),["Sheet","Cell","Your label","Value","Year and units"],res.written.map(w=>[w.sheet,w.cell,w.label,typeof w.value==="number"?(Math.abs(w.value)<5?w.value.toFixed(4):w.value.toLocaleString(undefined,{maximumFractionDigits:2})):w.value,w.kind]))}
+ catch(err){$("xlError").textContent=err.message}
+ resetDrop()}
+function resetDrop(){const d=$("drop");d.replaceChildren("Drop an .xlsx or .xlsm file here, or choose one");const i=el("input");Object.assign(i,{type:"file",accept:".xlsx,.xlsm"});i.setAttribute("aria-label","Upload your Excel template");i.onchange=()=>upload(i.files[0]);d.append(i)}
+resetDrop();
+const drop=$("drop");
+drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")};
+drop.ondragleave=()=>drop.classList.remove("over");
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");upload(e.dataTransfer.files[0])};
+</script>
+</body>
+</html>
