@@ -60,8 +60,9 @@ def clean(obj):
     return obj
 
 
-def assumptions(body, required=True):
-    """The form sends percentages; the model wants decimals. Not required: None if incomplete."""
+def assumptions(body, required=True, partial=False):
+    """The form sends percentages; the model wants decimals. Not required: None if incomplete.
+    Partial: empty boxes stay None, so the Excel model leaves those cells for the user to fill in."""
     r = SESSIONS.get(body.get("id"))
     if r is None:
         raise ValueError("This session expired. Load the company again.")
@@ -69,12 +70,14 @@ def assumptions(body, required=True):
     inputs = {}
     for key in INPUT_ROWS:
         row = raw.get(key)
-        if not isinstance(row, list) or len(row) != 5 or any(v is None for v in row):
+        if partial and not (isinstance(row, list) and len(row) == 5):
+            row = [None] * 5
+        if not isinstance(row, list) or len(row) != 5 or (not partial and any(v is None for v in row)):
             if required:
                 raise ValueError("Fill in every box before calculating.")
             inputs = None
             break
-        inputs[key] = [num(v, -100, 500, key) / 100 for v in row]
+        inputs[key] = [None if v is None else num(v, -100, 500, key) / 100 for v in row]
     mult = body.get("exit_multiple")
     mult = None if mult is None else num(mult, 0.1, 200, "Exit multiple")
     growth = body.get("perpetuity_growth")
@@ -196,7 +199,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/template":
                 return self.send(HTTPStatus.OK, template(body))
             if self.path == "/api/excel":
-                r, inputs, mult, growth = assumptions(body)
+                r, inputs, mult, growth = assumptions(body, partial=True)
                 with tempfile.TemporaryDirectory() as d:
                     path = os.path.join(d, "model.xlsx")
                     excel(r, inputs, path, mult, growth)

@@ -397,9 +397,10 @@ $("valueForm").onsubmit=async e=>{e.preventDefault();$("formError").style.color=
  busy($("calcBtn"),false)};
 
 function save(blob,name){const a=el("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-$("excelBtn").onclick=async()=>{$("xlError").textContent="";busy($("excelBtn"),true);
- try{save(await (await post("/api/excel",payload())).blob(),data.ticker+"_research.xlsx")}
- catch(err){$("xlError").textContent=err.message==="Fill in every box before calculating."?"The model needs every box in step 2 filled in.":err.message}
+$("excelBtn").onclick=async()=>{$("xlError").textContent="";$("xlError").style.color="";busy($("excelBtn"),true);
+ try{const p=payload();save(await (await post("/api/excel",p)).blob(),data.ticker+"_research.xlsx");
+  if(Object.values(p.inputs).flat().some(v=>v===null)){$("xlError").style.color="var(--mint)";$("xlError").textContent="Downloaded. Boxes you left empty in step 2 are blank in the Excel file, ready for you to fill in there."}}
+ catch(err){$("xlError").textContent=err.message}
  busy($("excelBtn"),false)};
 
 async function upload(file){

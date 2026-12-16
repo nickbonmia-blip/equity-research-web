@@ -363,10 +363,11 @@ ZERO_ROWS = (("Working Capital Build", 45), ("Working Capital Build", 55))   # o
 
 
 def write_inputs(wb, inputs: dict[str, list[float]]):
-    """inputs: {key: [5 decimals]} for every key in INPUT_ROWS."""
+    """inputs: {key: [5 decimals]} for every key in INPUT_ROWS. None leaves that cell empty."""
     for key, (sheet, row) in INPUT_ROWS.items():
         for col, v in zip(PROJ, inputs[key]):
-            wb[sheet][f"{col}{row}"].value = v
+            if v is not None:
+                wb[sheet][f"{col}{row}"].value = v
     for sheet, row in ZERO_ROWS:
         for col in PROJ:
             wb[sheet][f"{col}{row}"].value = 0.0
