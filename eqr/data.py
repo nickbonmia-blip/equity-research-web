@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 from dataclasses import dataclass, replace
 from datetime import date
 
@@ -629,7 +630,10 @@ def fetch_auto(ticker: str, max_years: int, sec_user_agent: str | None = None,
             if sec_basic and shares_ < 0.85 * sec_basic:
                 shares_ = sec_basic
                 ed.source += " (share count: SEC basic weighted-average shares, all classes)"
-            name = ed.name if yf_cd.name == ticker.upper() else yf_cd.name   # Yahoo profile blocked
+            name = yf_cd.name
+            if name == ticker.upper():          # Yahoo profile blocked: tidy SEC's "COSTCO WHOLESALE CORP /NEW"
+                name = re.sub(r"\s*/[A-Z]{2,4}/?$", "", ed.name).strip()
+                name = name.title() if name.isupper() else name
             return replace(ed, name=name, sector=yf_cd.sector, price=yf_cd.price,
                            sec_financials=sec_raw, alt_financials=yf_cd.financials.copy(),
                            shares=shares_, beta=yf_cd.beta, currency=yf_cd.currency,
