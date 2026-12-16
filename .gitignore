@@ -4,5 +4,5 @@ __pycache__/
 sec_contact.txt
 api_keys.json
 *.xlsx
-!eqr/templates/dcf_template.xlsx
+!eqr/templates/dcf_model.xlsx
 .DS_Store

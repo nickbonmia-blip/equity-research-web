@@ -1,37 +1,115 @@
-# Equity Research website
+# Intrinsic: equity research and DCF valuation
 
-Enter a ticker and peers, type your own five-year assumptions, get a DCF price and an Excel model,
-or have your own DCF template filled in.
+A local web app that values a public company with a discounted cash flow (DCF) model built on
+**your own assumptions**, then hands you the full model as a working Excel file.
+
+![Search for a company](docs/1-search.jpg)
+
+## The problem
+
+Valuing a stock by hand means copying six years of numbers out of 10-K filings into a spreadsheet,
+checking them against other sources, finding comparable companies, working out a discount rate and
+only then getting to the part that matters: your view of the business. This app does the data work
+so the time goes into the assumptions.
+
+## What it does
+
+1. **Pulls the company's financials.** Enter a ticker and up to five peers. The app reads the
+   company's 10-K data from SEC EDGAR and its price, share count and beta from Yahoo Finance.
+2. **Cross-checks the numbers.** With free API keys, Alpha Vantage and Finnhub are checked against the
+   SEC figures. Any figure more than 10% from the median of the other sources is flagged.
+3. **Builds the discount rate.** WACC comes from peer betas (Blume-adjusted; peers with a beta outside
+   0.1–2.5 are left out), today's U.S. Treasury yield and the company's cost of debt.
+4. **Takes your five-year assumptions.** Revenue growth, costs, tax rate, CapEx, D&A and working
+   capital, each as a percentage, shown next to the last three reported years.
+5. **Values the company two ways.** An exit multiple (the peer median EV/EBITDA, capped so it never
+   implies more than 3% growth forever) and perpetuity growth, discounted mid-year and blended
+   into one price per share.
+6. **Exports to Excel.** Download the full model with live formulas, a side-by-side data check of every
+   source, WACC and sensitivity tables. Or upload **your own** DCF template: figures are written where
+   your row labels and year headers match, and formulas are never overwritten.
+
+![Company overview](docs/2-overview.jpg)
+
+![Valuation result](docs/3-valuation.jpg)
+*The valuation screen with example inputs (20% revenue growth, other lines carried over from the last
+reported year), for illustration only.*
 
 ## Run it
+
+You need Python 3.9 or newer. These steps are for macOS and Linux; it has been tested on macOS.
+
 ```bash
+git clone https://github.com/nickbonmia-blip/equity-research-web.git
+cd equity-research-web
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
+```
+
+The SEC asks every program that reads EDGAR to identify itself. Put your name and email on one line
+in a file called `sec_contact.txt` next to `server.py`:
+
+```bash
+echo "Your Name your.email@example.com" > sec_contact.txt
+```
+
+Optional: for two more cross-check sources, get free keys from
+[Alpha Vantage](https://www.alphavantage.co/support/#api-key) and [Finnhub](https://finnhub.io/register)
+and save them as `api_keys.json`:
+
+```json
+{"alphavantage": "YOUR_KEY", "finnhub": "YOUR_KEY"}
+```
+
+Start the site and open http://127.0.0.1:8321:
+
+```bash
 .venv/bin/python server.py
 ```
-Then open http://127.0.0.1:8321
+
+Both files are in `.gitignore`, so they stay on your computer. They can also be set as the
+environment variables `SEC_USER_AGENT`, `ALPHAVANTAGE_API_KEY` and `FINNHUB_API_KEY`.
 
 ## Data sources
-| Source | Used for | Setup |
+
+| Source | Used for | Needs |
 |---|---|---|
-| SEC EDGAR | 10-K statements (main source) | name and email on one line in `sec_contact.txt` (or `SEC_USER_AGENT`) |
-| Yahoo Finance | price, shares, beta, gaps, cross-check | none |
-| Alpha Vantage | cross-check | free key in `api_keys.json` as `"alphavantage"` (25 requests a day: about 8 companies) |
-| Finnhub | cross-check (as-reported filings) | free key in `api_keys.json` as `"finnhub"` |
+| SEC EDGAR (XBRL company facts) | Income statement, cash flow and balance sheet from 10-K filings | Name and email in `sec_contact.txt` |
+| Yahoo Finance (`yfinance`) | Price, shares outstanding, beta, peer multiples, filling gaps | Nothing |
+| Alpha Vantage | Cross-check of the reported figures | Free key (25 requests a day, about 8 companies) |
+| Finnhub | Cross-check against as-reported filings | Free key |
+| U.S. Treasury yield curve | Risk-free rate (Yahoo's 10-year yield as a fallback) | Nothing |
 
-The risk-free rate comes from the U.S. Treasury yield curve (Yahoo as a fallback). Keys can also be set as
-`ALPHAVANTAGE_API_KEY` and `FINNHUB_API_KEY`. Answers are cached for a day in `.cache/`.
-The Data Check sheet in the Excel file shows every source side by side and flags figures more than 10%
-from the median of the other sources.
+Answers are cached for a day in `.cache/` so repeat lookups are fast and stay within free limits.
 
-## Your own template
-Upload an .xlsx or .xlsm DCF. Where a row label (Revenue, Net sales, EBIT, CapEx, D&A, Revenue growth %,
-Tax rate ...) meets a year header (2024, FY25, 2026E ...), the figure is written into that cell; labels
-such as Share price, Shares outstanding, Beta, Risk-free rate and Terminal growth get one value to their
-right. Formulas and text are never overwritten. Units follow text like "$ in millions" on each sheet
-(millions if none). A "Filled by Equity Research" sheet lists every cell written. openpyxl may drop
-some advanced Excel features (complex charts, slicers) from uploaded files.
+## How it is built
 
-## Before putting it online
-It needs real hosting, a contact address for the SEC that covers all visitors, rate limits, and a check
-of each data provider's terms on showing their data to the public.
+- `server.py`: a small web server from Python's standard library, with JSON endpoints for loading a
+  company, valuing it, building the Excel model and filling an uploaded template.
+- `eqr/`: the research engine. Data fetching (`data.py`, `sources.py`, `market.py`), source
+  reconciliation (`checks.py`), the DCF and Excel model (`template_dcf.py`, `excel_report.py`) and
+  template filling (`custom_template.py`).
+- `static/index.html`: the whole front end in plain HTML, CSS and JavaScript, with no framework. Charts are
+  drawn as inline SVG.
+- `eqr/templates/dcf_model.xlsx`: the Excel DCF model the app fills in.
+
+## Limitations
+
+- **Runs on your own computer only.** The server listens on 127.0.0.1. Putting it online would need
+  hosting, rate limits, an SEC contact that covers every visitor, and a check of each data provider's
+  terms on showing their data publicly.
+- **U.S. SEC filers only.** Companies that don't file 10-Ks with the SEC can't be loaded from EDGAR.
+- **Free data has gaps.** Figures can differ between sources; the data check flags gaps but does not
+  decide which source is right. Check key figures against the company's 10-K.
+- **Template matching is a heuristic.** Uploaded templates are matched by row labels and year headers,
+  so unusual layouts may be only partly filled. A report sheet lists every cell written. Some advanced
+  Excel features (complex charts, slicers) may be dropped from uploaded files.
+- **No accounts or saved work.** Loaded companies are kept in memory and are lost when the server stops.
+- **No automated test suite yet.**
+- For education and research, not investment advice.
+
+## Credits
+
+- Built with [Claude](https://claude.com/claude-code) (Claude Code) as an AI pair programmer.
+- The Excel DCF model in `eqr/templates/dcf_model.xlsx` was created by Steven Rodriguez and is used
+  with permission.

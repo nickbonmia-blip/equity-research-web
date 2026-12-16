@@ -1,5 +1,5 @@
 """
-Fills the DCF template (eqr/templates/dcf_template.xlsx) with pulled data.
+Fills the DCF template (eqr/templates/dcf_model.xlsx) with pulled data.
 
 The tool writes historical figures, share and option data, net debt, interest
 expense and the market inputs. Projection assumptions come only from the user
@@ -26,7 +26,7 @@ from .data import CompanyData
 from .market import (DAMODARAN_ERP, DAMODARAN_ERP_NOTE, ExitMultiple, PeerCheck, blume,
                      check_peer, ev_ebitda, exit_multiple)
 
-TEMPLATE = os.path.join(os.path.dirname(__file__), "templates", "dcf_template.xlsx")
+TEMPLATE = os.path.join(os.path.dirname(__file__), "templates", "dcf_model.xlsx")
 HIST = list("CDEFGH")          # 6 historical columns, H = latest fiscal year
 PROJ = list("IJKLM")           # 5 projection years
 MAX_SEGMENTS = 8
