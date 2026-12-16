@@ -70,6 +70,13 @@ Start the site and open http://127.0.0.1:8321:
 Both files are in `.gitignore`, so they stay on your computer. They can also be set as the
 environment variables `SEC_USER_AGENT`, `ALPHAVANTAGE_API_KEY` and `FINNHUB_API_KEY`.
 
+## Host it online
+
+`render.yaml` sets the site up on [Render](https://render.com): in Render choose **New > Blueprint**,
+pick this repository, and fill in `SEC_USER_AGENT` (your name and email) and, optionally, the two API
+keys. Render keeps them private. When hosted, the site limits company loads to 15 per visitor and
+150 in total per hour, to stay within the free data limits.
+
 ## Data sources
 
 | Source | Used for | Needs |
@@ -95,9 +102,9 @@ Answers are cached for a day in `.cache/` so repeat lookups are fast and stay wi
 
 ## Limitations
 
-- **Runs on your own computer only.** The server listens on 127.0.0.1. Putting it online would need
-  hosting, rate limits, an SEC contact that covers every visitor, and a check of each data provider's
-  terms on showing their data publicly.
+- **Hosting is a demo setup.** On a public host every visitor shares one SEC contact and one set of
+  free API keys, and loads are capped per hour. Check each data provider's terms before showing their
+  data to the public.
 - **U.S. SEC filers only.** Companies that don't file 10-Ks with the SEC can't be loaded from EDGAR.
 - **Free data has gaps.** Figures can differ between sources; the data check flags gaps but does not
   decide which source is right. Check key figures against the company's 10-K.

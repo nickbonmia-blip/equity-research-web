@@ -1,0 +1,17 @@
+# Render "Blueprint": tells Render how to build and start the site.
+services:
+  - type: web
+    name: equity-research
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: SEC_USER_AGENT        # your name and email; Render asks for it, it never goes in the code
+        sync: false
+      - key: ALPHAVANTAGE_API_KEY
+        sync: false
+      - key: FINNHUB_API_KEY
+        sync: false

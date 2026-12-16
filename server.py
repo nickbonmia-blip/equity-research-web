@@ -1,4 +1,5 @@
-"""Local website for the equity research tool.  Run:  python server.py   then open http://127.0.0.1:8321"""
+"""Website for the equity research tool.  Run:  python server.py   then open http://127.0.0.1:8321
+On Render it serves the public address Render gives it (RENDER_EXTERNAL_HOSTNAME)."""
 from __future__ import annotations
 
 import base64
@@ -8,6 +9,8 @@ import os
 import re
 import secrets
 import tempfile
+import threading
+import time
 from collections import OrderedDict
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -20,9 +23,13 @@ from eqr.template_dcf import INPUT_ROWS
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 PORT = int(os.environ.get("PORT", 8321))
-HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+PUBLIC = os.environ.get("RENDER_EXTERNAL_HOSTNAME")      # set by Render; None when run on your own computer
+HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"} | ({PUBLIC} if PUBLIC else set())
+LOADS_PER_IP, LOADS_TOTAL = 15, 150                     # per hour; protects the free API quotas
+LOAD_LOG: list = []                                     # (time, ip) of recent company loads
+LOAD_LOCK = threading.Lock()
 TICKER = re.compile(r"^[A-Z][A-Z0-9.\-]{0,9}$")
-SESSIONS: OrderedDict[str, object] = OrderedDict()      # id -> Research (newest 20)
+SESSIONS: OrderedDict[str, object] = OrderedDict()      # id -> Research (newest 50)
 
 
 def sec_contact() -> str | None:
@@ -75,7 +82,19 @@ def assumptions(body, required=True):
     return r, inputs, mult, growth
 
 
-def load(body):
+def allow_load(ip):
+    """Hosted only: limit company loads, each of which spends the site's free API quota."""
+    if not PUBLIC:
+        return
+    now = time.time()
+    with LOAD_LOCK:
+        LOAD_LOG[:] = [(t, i) for t, i in LOAD_LOG if now - t < 3600]
+        if len(LOAD_LOG) >= LOADS_TOTAL or sum(i == ip for _, i in LOAD_LOG) >= LOADS_PER_IP:
+            raise ValueError("This demo has reached its hourly limit for loading companies. Try again in an hour.")
+        LOAD_LOG.append((now, ip))
+
+
+def load(body, ip=None):
     ticker = str(body.get("ticker", "")).strip().upper()
     peers = [p.strip().upper() for p in re.split(r"[,;\s]+", str(body.get("peers", ""))) if p.strip()]
     peers = list(dict.fromkeys(p for p in peers if p != ticker))
@@ -83,15 +102,17 @@ def load(body):
         raise ValueError("Enter ticker symbols such as NVDA or BRK-B.")
     if len(peers) > 5:
         raise ValueError("Use at most 5 peers.")
+    allow_load(ip)
     r = load_research(ticker, peers, sec_user_agent=sec_contact())
     sid = secrets.token_urlsafe(16)
     SESSIONS[sid] = r
-    while len(SESSIONS) > 20:
+    while len(SESSIONS) > 50:
         SESSIONS.popitem(last=False)
     t = r.target
     warnings = company_warnings(r)
     if not keys():
-        warnings.append("Only SEC and Yahoo are checking the figures. Add free API keys to api_keys.json "
+        warnings.append("Only SEC and Yahoo are checking the figures." if PUBLIC else
+                        "Only SEC and Yahoo are checking the figures. Add free API keys to api_keys.json "
                         "for two more sources (see README).")
     if not sec_contact():
         warnings.insert(0, "No SEC contact set, so the figures come from Yahoo Finance only. See README.")
@@ -167,7 +188,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Bad request.")
             body = json.loads(self.rfile.read(n))
             if self.path == "/api/load":
-                return self.send(HTTPStatus.OK, load(body))
+                # shortcut: X-Forwarded-For can be faked, so the per-visitor limit is a speed bump; the total cap holds
+                ip = (self.headers.get("X-Forwarded-For") or self.client_address[0]).split(",")[0].strip()
+                return self.send(HTTPStatus.OK, load(body, ip))
             if self.path == "/api/value":
                 return self.send(HTTPStatus.OK, value(*assumptions(body)))
             if self.path == "/api/template":
@@ -195,9 +218,9 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     try:
-        httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+        httpd = ThreadingHTTPServer(("0.0.0.0" if PUBLIC else "127.0.0.1", PORT), Handler)
     except OSError:
         raise SystemExit(f"The site is already running in another terminal tab: open http://127.0.0.1:{PORT}\n"
                          "To restart it, press Ctrl+C in that tab and run this command there again.")
-    print(f"Equity research site: http://127.0.0.1:{PORT}")
+    print(f"Equity research site: https://{PUBLIC}" if PUBLIC else f"Equity research site: http://127.0.0.1:{PORT}")
     httpd.serve_forever()
