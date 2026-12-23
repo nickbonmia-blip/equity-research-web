@@ -105,6 +105,11 @@ class CompanyData:
         return self.market_cap + self.net_debt
 
 
+def fy_label(end) -> str:
+    """'FY2025' for a year ending 2025-12-28 or 2026-01-03: 52/53-week years can spill into January."""
+    return f"FY{(pd.Timestamp(end) - pd.Timedelta(days=7)).year}"
+
+
 def _nz(x) -> float:
     return 0.0 if x is None or pd.isna(x) else float(x)
 
@@ -190,7 +195,7 @@ def fetch_yfinance(ticker: str, max_years: int = 4) -> CompanyData:
                 if a in combined.index and col in combined.columns and pd.notna(combined.at[a, col]):
                     rec[field] = combined.at[a, col]
                     break
-        rows[f"FY{pd.Timestamp(col).year}"] = rec
+        rows[fy_label(col)] = rec
     fin = _finish(pd.DataFrame.from_dict(rows, orient="index"), max_years)
     if fin.empty:
         raise DataError(f"No annual revenue data from yfinance for {ticker}")
@@ -395,6 +400,35 @@ def _merged(facts: dict, tags: list[str], instant: bool, filed_out: dict | None 
     return out
 
 
+def pick_revenue(tags: dict[str, dict], costs: dict, op_income: dict, bank: dict,
+                 yahoo: dict[str, float]) -> dict[str, float]:
+    """{period_end: total revenue}. A company's revenue tags can disagree (one may cover only part
+    of revenue, or count sales between its own units). Use the one that most often equals costs +
+    operating income, else the one nearest Yahoo's figures, else the largest: one tag for every
+    year it exists, so growth never compares two definitions."""
+    def score(tag):
+        exact = gap = size = 0
+        for e in split:
+            v = tags[tag].get(e, 0.0)
+            total = costs[e] + op_income[e] if e in costs and e in op_income else None
+            exact += bool(total) and abs(v / total - 1) < 0.005
+            ref = yahoo.get(fy_label(e))
+            gap += abs(v / ref - 1) if ref else 0
+            size += v
+        return exact, -gap, size
+
+    years = {e: {t: v[e] for t, v in tags.items() if e in v} for e in set(bank).union(*tags.values())}
+    split = [e for e, c in years.items() if c and max(c.values()) > 1.03 * min(c.values())]
+    main = max(tags, key=score) if split else None
+    out = {}
+    for e, c in years.items():
+        if "Revenues" not in c and bank.get(e, 0.0) > max(c.values(), default=0.0):
+            out[e] = bank[e]                # banks and brokers: net interest + fee income
+        else:
+            out[e] = c[main] if main in c else max(c.values())
+    return out
+
+
 def split_factor(splits: pd.Series | None, filed: str | None) -> float:
     """How many of today's shares one share was worth on the filing date: the product of
     all stock splits after that date (e.g. NVIDIA's 10-for-1 in June 2024 -> 10)."""
@@ -407,7 +441,8 @@ def split_factor(splits: pd.Series | None, filed: str | None) -> float:
 
 
 def fetch_edgar(ticker: str, user_agent: str | None = None, price: float | None = None,
-                max_years: int = 4) -> CompanyData:
+                max_years: int = 4, yahoo: CompanyData | None = None) -> CompanyData:
+    """yahoo (optional) settles revenue tags that disagree and fills a missing share count."""
     ua = user_agent or os.environ.get("SEC_USER_AGENT")
     if not ua:
         raise DataError("SEC EDGAR needs a contact User-Agent. Set SEC_USER_AGENT="
@@ -422,14 +457,17 @@ def fetch_edgar(ticker: str, user_agent: str | None = None, price: float | None 
     eps_filed: dict = {}
     series = {f: _merged(facts, tags, f in INSTANT_FIELDS, eps_filed if f == "eps_diluted" else None)
               for f, tags in SEC_TAGS.items()}
-    # Revenue: take the largest tagged figure each year. Some companies (e.g. NextEra) tag only
-    # 'revenue from contracts with customers' in a note, which excludes part of total revenue.
-    rev_all: dict[str, float] = {}
-    for tag in SEC_TAGS["revenue"]:
-        if "IncludingAssessedTax" in tag:        # gross of excise taxes (e.g. tobacco): fallback only
-            continue
-        for e, v in _annual_values(facts, tag, False).items():
-            rev_all[e] = max(rev_all.get(e, v), v)
+    nii, fees = (_annual_values(facts, t, False) for t in ("InterestIncomeExpenseNet", "NoninterestIncome"))
+    bank = {e: nii[e] + fees[e] for e in set(nii) & set(fees)}
+    yahoo_rev = yahoo.financials["revenue"].dropna().to_dict() if yahoo else {}
+    if any(abs(v / yahoo_rev[fy_label(e)] - 1) > 0.1 for e, v in bank.items() if yahoo_rev.get(fy_label(e))):
+        bank = {}                   # e.g. Synchrony, which also pays its retail partners a share
+    bank.update(_annual_values(facts, "RevenuesNetOfInterestExpense", False))
+    rev_all = pick_revenue(
+        {t: _annual_values(facts, t, False) for t in SEC_TAGS["revenue"]
+         if "IncludingAssessedTax" not in t},     # gross of excise taxes (e.g. tobacco): fallback only
+        _annual_values(facts, "CostsAndExpenses", False), series["operating_income"], bank,
+        yahoo_rev)
     for e, v in _annual_values(facts, "RevenueFromContractWithCustomerIncludingAssessedTax", False).items():
         rev_all.setdefault(e, v)
     series["revenue"] = rev_all
@@ -481,20 +519,24 @@ def fetch_edgar(ticker: str, user_agent: str | None = None, price: float | None 
     sic, sic_desc = sec_sic(cik, ua)
     if not year_ends:
         raise DataError(f"No annual revenue facts in EDGAR for {ticker}")
-    rows = {f"FY{e[:4]}": {f: series[f].get(e, np.nan) for f in series} for e in year_ends}
+    rows = {fy_label(e): {f: series[f].get(e, np.nan) for f in series} for e in year_ends}
     fin = _finish(pd.DataFrame.from_dict(rows, orient="index"), max_years)
 
     dei = facts.get("facts", {}).get("dei", {}).get("EntityCommonStockSharesOutstanding")
     shares = None
     if dei:
-        pts = sorted(dei["units"]["shares"], key=lambda e: e["end"])
-        shares = float(pts[-1]["val"]) if pts else None
+        pts = sorted(dei["units"]["shares"], key=lambda e: (e["end"], e["filed"]))
+        if pts and pts[-1]["end"] >= year_ends[-1]:     # some companies stopped tagging it years ago
+            shares = float(pts[-1]["val"]) or None
+    options["_cover_shares"] = shares
     price = price or yf_price(ticker)
     if not price:
         raise DataError("EDGAR has no market prices. Pass --price for this ticker.")
-    basic = _latest_annual_shares(facts, "WeightedAverageNumberOfSharesOutstandingBasic")
+    basic = bas_ if bas_ and bas_[2] >= cutoff else None
     if not shares and basic:
         shares = basic[0]          # e.g. companies with several share classes (Reddit) tag no cover-page total
+    if not shares and yahoo:
+        shares = yahoo.shares
     if not shares:
         raise DataError(f"No share count in EDGAR for {ticker}")
     if basic:
@@ -506,7 +548,7 @@ def fetch_edgar(ticker: str, user_agent: str | None = None, price: float | None 
         source=(f"SEC EDGAR XBRL companyfacts (CIK {cik}), 10-K filings, pulled "
                 f"{date.today().isoformat()}: https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"),
         fy_end=year_ends[-1], cik=cik, sic=sic, sic_desc=sic_desc, options=options,
-        eps_filed={f"FY{e[:4]}": eps_filed.get(e) for e in year_ends},
+        eps_filed={fy_label(e): eps_filed.get(e) for e in year_ends},
     )
 
 
@@ -592,7 +634,7 @@ def fetch_auto(ticker: str, max_years: int, sec_user_agent: str | None = None,
     sec_err = "no SEC User-Agent set"
     if ua:
         try:
-            ed = fetch_edgar(ticker, ua, price or (yf_cd.price if yf_cd else None), max_years)
+            ed = fetch_edgar(ticker, ua, price or (yf_cd.price if yf_cd else None), max_years, yf_cd)
             if yf_cd is None:
                 return ed
             try:
@@ -604,6 +646,13 @@ def fetch_auto(ticker: str, max_years: int, sec_user_agent: str | None = None,
                 ed.source += " (split-adjusted: " + ", ".join(notes) + ")"
             sec_raw = ed.financials.copy()
             fin = ed.financials.combine_first(yf_cd.financials)
+            # revenue: a few companies (Camden) tag only a small slice of it. The gap must be this wide
+            # because Yahoo's own figure can be too high (Philip Morris: it includes excise taxes)
+            yr = yf_cd.financials["revenue"].reindex(fin.index)
+            lowr = yr.notna() & (fin["revenue"] < 0.25 * yr)
+            if lowr.any():
+                fin.loc[lowr, "revenue"] = yr[lowr]
+                ed.source += " (revenue from Yahoo for " + ", ".join(fin.index[lowr]) + ": SEC tags incomplete)"
             # cash: SEC tags miss company-specific investment lines; take the larger measure
             yc = yf_cd.financials["cash"].reindex(fin.index)
             fin["cash"] = np.fmax(fin["cash"], yc)
@@ -627,7 +676,10 @@ def fetch_auto(ticker: str, max_years: int, sec_user_agent: str | None = None,
             fin = _finish(fin, max_years)       # re-derive FCF/EBITDA after filling gaps
             shares_ = yf_cd.shares
             sec_basic = (ed.options or {}).get("_basic_shares")
-            if sec_basic and shares_ < 0.85 * sec_basic:
+            cover = (ed.options or {}).get("_cover_shares")
+            # the 10-K/10-Q cover count is newer than the yearly average (reverse splits, buybacks)
+            confirmed = cover and abs(shares_ / cover - 1) < 0.15
+            if sec_basic and shares_ < 0.85 * sec_basic and not confirmed:
                 shares_ = sec_basic
                 ed.source += " (share count: SEC basic weighted-average shares, all classes)"
             name = yf_cd.name
@@ -639,6 +691,7 @@ def fetch_auto(ticker: str, max_years: int, sec_user_agent: str | None = None,
                            shares=shares_, beta=yf_cd.beta, currency=yf_cd.currency,
                            country=yf_cd.country,
                            financials=fin,
+                           fy_end=yf_cd.fy_end if fin.index[-1] > ed.financials.index[-1] else ed.fy_end,
                            source=ed.source + "; price, shares, beta and gaps: Yahoo Finance")
         except DataError as e:
             sec_err = str(e)
@@ -654,6 +707,7 @@ def load_company(ticker: str, source: str = "auto", *, years: int = 4,
     """years = max fiscal years to keep; start_year (e.g. 2021) keeps every fiscal
     year from start_year onward and overrides years."""
     source = source.lower()
+    ticker = re.sub(r"\.([AB])$", r"-\1", ticker.upper())     # BRK.B: SEC and Yahoo both write BRK-B
     n = max(years, date.today().year - start_year + 2) if start_year else years
     n += 2          # two extra years so the outlier rule can look 5 years back
     if source == "sample":

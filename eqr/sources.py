@@ -17,7 +17,7 @@ import time
 
 import pandas as pd
 
-from .data import SEC_TAGS
+from .data import SEC_TAGS, fy_label
 
 CHECK_FIELDS = ["revenue", "operating_income", "net_income", "d_and_a", "capex", "total_debt", "cash"]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -100,7 +100,7 @@ def fetch_alphavantage(ticker: str, key: str) -> pd.DataFrame:
             time.sleep(1.2)                 # free keys allow about one request a second
         data = _get(url, {"function": fn, "symbol": ticker, "apikey": key})
         for rec in data.get("annualReports", []):
-            y = f"FY{rec['fiscalDateEnding'][:4]}"
+            y = fy_label(rec["fiscalDateEnding"])
             for ours, theirs in fields.items():
                 rows.setdefault(y, {})[ours] = _num(rec.get(theirs))
             if fn == "BALANCE_SHEET":
@@ -129,7 +129,7 @@ def fetch_finnhub(ticker: str, key: str) -> pd.DataFrame:
     tags = {f: FINNHUB_EXTRA.get(f, []) + SEC_TAGS.get(f, []) for f in CHECK_FIELDS}
     rows: dict[str, dict] = {}
     for filing in data.get("data", []):
-        end = str(filing.get("endDate") or "")[:4] or str(filing.get("year", ""))
+        end = str(filing.get("endDate") or "")[:10]
         report = filing.get("report") or {}
         values = {}
         for part in ("ic", "bs", "cf"):
@@ -145,7 +145,7 @@ def fetch_finnhub(ticker: str, key: str) -> pd.DataFrame:
                 sti = next((v for c, v in values.items() if v is not None and "Noncurrent" not in c
                             and ("MarketableSecurities" in c or "ShortTermInvestments" in c)), None)
             rec["cash"] += sti or 0.0
-        rows[f"FY{end}"] = rec
+        rows[fy_label(end) if end else f"FY{filing.get('year', '')}"] = rec
     return _frame(rows)
 
 
