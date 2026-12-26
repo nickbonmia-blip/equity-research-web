@@ -108,9 +108,6 @@ def check_peer(c: CompanyData, origin: str) -> PeerCheck:
     if c.country and c.country not in US_COUNTRIES:
         return PeerCheck(c, origin, b, blume(b) if b else None, de, False,
                          f"headquartered in {c.country}: US peers only")
-    if (c.currency or "USD").upper() != "USD":
-        return PeerCheck(c, origin, b, blume(b) if b else None, de, False,
-                         f"reports in {c.currency}, not USD: ratios and multiples not comparable")
     if b is None or pd.isna(b):
         return PeerCheck(c, origin, None, None, de, False, "no beta available")
     if not BETA_MIN <= b <= BETA_MAX:
@@ -173,31 +170,41 @@ def auto_peer_candidates(target: CompanyData, ua: str, exclude: set[str], n: int
     return [t for _, t in sorted(rows)[:n]]
 
 
-def yahoo_peer_candidates(ticker: str, exclude: set[str], log=print) -> tuple[list[str], str]:
-    """Companies in the same Yahoo Finance industry (e.g. 'Semiconductors'), closest in
-    market cap first. Uses yfinance's Industry.top_companies (largest companies, with their
-    share of the industry's market value)."""
-    import yfinance as yf
-    info = yf.Ticker(ticker).info or {}
-    key, name = info.get("industryKey"), info.get("industry") or info.get("industryKey")
-    if not key:
-        return [], ""
-    tc = yf.Industry(key).top_companies
-    if tc is None or len(tc) == 0:
-        return [], name
-    tc = tc.reset_index() if "symbol" not in tc.columns else tc
-    tc["symbol"] = tc["symbol"].astype(str).str.upper()
-    w = dict(zip(tc["symbol"], pd.to_numeric(tc["market weight"], errors="coerce")))
-    own = w.get(ticker.upper())
-    rows = []
-    for i, sym in enumerate(tc["symbol"]):
+def closest_in_size(ticker: str, weights: dict, exclude: set[str]) -> tuple[list[str], list[str]]:
+    """Splits a {ticker: market weight} list into companies of comparable size, closest first, and
+    the rest (under 1/50th or over 50 times the size). Keeps the order given if the target has no weight."""
+    own, near, far = weights.get(ticker), [], []
+    for i, (sym, w) in enumerate(weights.items()):
         if sym in exclude or "." in sym or not sym.isascii():   # skip foreign listings (e.g. 'BMW.DE')
             continue
-        # closest in size if the target is in the list (weights are proportional to market cap);
-        # otherwise keep Yahoo's order (largest first)
-        d = abs(np.log(w[sym] / own)) if own and w.get(sym) and w[sym] > 0 else i
-        rows.append((d, i, sym))
-    return [sym for _, _, sym in sorted(rows)], name
+        d = abs(np.log(w / own)) if own and w and w > 0 else None
+        (far if d is not None and d > np.log(50) else near).append((i if d is None else d, i, sym))
+    return [x[2] for x in sorted(near)], [x[2] for x in sorted(far)]
+
+
+def yahoo_peer_candidates(ticker: str, exclude: set[str]) -> list[tuple[str, str]]:
+    """(ticker, how it was found): companies in the same Yahoo Finance industry (e.g. 'Semiconductors'),
+    closest in market cap first. If fewer than MIN_PEERS are of comparable size (Apple's industry is
+    otherwise tiny companies), the wider sector follows, then the rest of the industry."""
+    import yfinance as yf
+    ticker, info = ticker.upper(), yf.Ticker(ticker).info or {}
+
+    def group(kind, key):
+        tc = kind(key).top_companies if key else None
+        if tc is None or len(tc) == 0:
+            return [], []
+        tc = tc.reset_index() if "symbol" not in tc.columns else tc
+        w = pd.to_numeric(tc["market weight"], errors="coerce").fillna(0)
+        return closest_in_size(ticker, dict(zip(tc["symbol"].astype(str).str.upper(), w)), exclude)
+
+    near, far = group(yf.Industry, info.get("industryKey"))
+    out = {t: f"Yahoo industry: {info.get('industry')}" for t in near}
+    if len(near) < MIN_PEERS:
+        for t in group(yf.Sector, info.get("sectorKey"))[0]:
+            out.setdefault(t, f"Yahoo sector: {info.get('sector')}")
+    for t in far:
+        out.setdefault(t, f"Yahoo industry: {info.get('industry')}")
+    return list(out.items())
 
 
 def select_peers(target: CompanyData, user_peers: list[CompanyData], loader, ua: str | None,
@@ -221,21 +228,20 @@ def select_peers(target: CompanyData, user_peers: list[CompanyData], loader, ua:
     else:
         # 1) Yahoo Finance industry (closest to how analysts group companies)
         try:
-            ys, yname = yahoo_peer_candidates(target.ticker, taken, log)
-            if ys:
-                log(f"  Yahoo Finance industry: {yname} ({len(ys)} candidates)")
-            cands += [(t, f"Yahoo industry: {yname}") for t in ys]
+            cands += yahoo_peer_candidates(target.ticker, taken)
         except Exception as e:
             log(f"  Yahoo industry lookup failed ({e}); using SEC industry code only")
         # 2) SEC industry code, closest in revenue (backup)
         try:
             seen = {t for t, _ in cands}
-            cands += [(t, f"SEC industry {target.sic}") for t in auto_peer_candidates(target, ua, taken)
-                      if t not in seen] if ua else []
+            if ua and len(cands) < max_tries:       # slow, so only when Yahoo has too few
+                cands += [(t, f"SEC industry {target.sic}") for t in auto_peer_candidates(target, ua, taken)
+                          if t not in seen]
         except Exception as e:
             log(f"  SEC industry search failed: {e}")
         if not cands:
             return checks
+    names = {target.name, *[p.name for p in user_peers]}
     for t, how in cands[:max_tries]:
         if valid >= min_peers:
             break
@@ -244,6 +250,9 @@ def select_peers(target: CompanyData, user_peers: list[CompanyData], loader, ua:
         except Exception as e:
             log(f"  skipped {t}: {e}")
             continue
+        if c.company.name in names:                 # another share class, e.g. GOOG for GOOGL
+            continue
+        names.add(c.company.name)
         c.found_by = how
         checks.append(c)
         valid += c.used

@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import time
 from dataclasses import dataclass, replace
 from datetime import date
 
@@ -87,6 +88,8 @@ class CompanyData:
     alt_financials: pd.DataFrame | None = None   # Yahoo figures (second, independent source)
     extra_sources: dict | None = None            # {provider: figures} from eqr/sources.py
     source_status: dict | None = None            # {provider: why it was not used}
+    reported_in: str = "USD"     # currency of the company's own statements; every figure here is in dollars
+    fx: float = 1.0              # US dollars per unit of reported_in, already applied
 
     def latest(self) -> pd.Series:
         return self.financials.iloc[-1]
@@ -225,12 +228,17 @@ def fetch_yfinance(ticker: str, max_years: int = 4) -> CompanyData:
         else:
             raise DataError(f"No share count available for {ticker}")
 
+    quoted = info.get("currency") or _quote_currency(t)
+    reported = info.get("financialCurrency") or _statement_currency(t) or quoted
+    fx = to_usd(reported)
+    fin = fin * fx
+
     return CompanyData(
         ticker=ticker.upper(),
         name=info.get("longName") or info.get("shortName") or ticker.upper(),
         sector=info.get("sector") or "n/a",
-        currency=info.get("financialCurrency") or info.get("currency") or "USD",
-        price=float(price),
+        currency="USD", reported_in=reported, fx=fx,
+        price=float(price) * to_usd(quoted),
         shares=float(shares),
         financials=fin,
         source=f"Yahoo Finance via yfinance, pulled {date.today().isoformat()}",
@@ -238,6 +246,38 @@ def fetch_yfinance(ticker: str, max_years: int = 4) -> CompanyData:
         beta=float(info["beta"]) if info.get("beta") else price_beta(ticker),
         country=info.get("country"),
     )
+
+
+def _quote_currency(t) -> str:
+    try:
+        return t.fast_info["currency"] or "USD"
+    except Exception:
+        return "USD"
+
+
+def _statement_currency(t) -> str | None:
+    """From the statements themselves: Yahoo's company profile is blocked for many cloud servers."""
+    try:
+        r = t._data.get("https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/"
+                        f"{t.ticker}?symbol={t.ticker}&type=annualNetIncome&period1=1483142400"
+                        f"&period2={int(time.time())}").json()
+        return r["timeseries"]["result"][0]["annualNetIncome"][-1]["currencyCode"]
+    except Exception:
+        return None
+
+
+def to_usd(currency: str) -> float:
+    """US dollars per unit at today's rate. Some exchanges quote prices in hundredths (GBp = pence)."""
+    if currency == "USD":
+        return 1.0
+    minor = {"GBp": "GBP", "GBX": "GBP", "ZAc": "ZAR", "ILA": "ILS"}
+    if currency in minor:
+        return to_usd(minor[currency]) / 100
+    try:
+        import yfinance as yf
+        return 1 / float(yf.Ticker(f"{currency}=X").fast_info["lastPrice"])
+    except Exception as e:
+        raise DataError(f"No exchange rate from {currency} to US dollars right now. Try again later.") from e
 
 
 _MARKET: dict = {}
@@ -632,6 +672,8 @@ def fetch_auto(ticker: str, max_years: int, sec_user_agent: str | None = None,
         yf_err = e
     ua = sec_user_agent or os.environ.get("SEC_USER_AGENT")
     sec_err = "no SEC User-Agent set"
+    if yf_cd is not None and yf_cd.reported_in != "USD":     # SEC share counts there are often not per listed share
+        ua, sec_err = None, f"the company reports in {yf_cd.reported_in}"
     if ua:
         try:
             ed = fetch_edgar(ticker, ua, price or (yf_cd.price if yf_cd else None), max_years, yf_cd)

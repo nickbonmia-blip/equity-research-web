@@ -34,6 +34,7 @@ def load_research(ticker: str, peers: list[str], *, sec_user_agent: str | None, 
     from .sources import fetch_all
     if source != "sample":
         target.extra_sources, target.source_status = fetch_all(target.ticker)
+        target.extra_sources = {k: df * target.fx for k, df in target.extra_sources.items()}
     user_peers, skipped = [], []
     for p in peers:
         try:
@@ -41,7 +42,7 @@ def load_research(ticker: str, peers: list[str], *, sec_user_agent: str | None, 
         except DataError as e:
             skipped.append(f"{p}: {e}")
     checks = select_peers(target, user_peers, load, sec_user_agent if source != "sample" else None,
-                          log=log, auto=False)
+                          log=log, auto=not peers)   # no peers typed: find them
     used = [c.company for c in checks if c.used]
     rf, note = (0.045, "sample default") if source == "sample" else risk_free_rate()
     return Research(target, checks, used, exit_multiple(target, used, None), rf, note, skipped)
@@ -86,6 +87,9 @@ def company_warnings(r: Research) -> list[str]:
         out.append("Bank, insurer, REIT or financial company: a free-cash-flow DCF is not meaningful here.")
     elif (sic and 4900 <= sic <= 4999) or (not sic and "utilities" in sector):
         out.append("Utility: free cash flow is unreliable. Compare with P/E and dividend yield.")
+    if t.reported_in != "USD":
+        out.append(f"{t.name} reports in {t.reported_in}. Every year is converted to US dollars at today's rate "
+                   f"(1 {t.reported_in} = ${t.fx:.4g}), and the price is in dollars too.")
     msg = summary(reconcile(t))
     if msg:
         out.append(msg)

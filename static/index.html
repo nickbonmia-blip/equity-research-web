@@ -23,8 +23,8 @@
  --color-ink:oklch(98% .006 260);--color-ink-2:oklch(89% .025 258);--color-muted:oklch(78% .045 258);
  --color-rule:oklch(33% .07 262);--color-rule-2:oklch(44% .085 261);--color-field:oklch(60% .09 258);
  --color-bar:oklch(68% .075 255);--color-bar-2:oklch(47% .1 260);
- --color-band:oklch(26% .085 262);--color-band-2:oklch(25% .075 259);--color-spot:oklch(62% .16 255/.38);--color-shadow:oklch(10% .04 262/.55);--color-lift:oklch(33% .095 256);--color-warm-hi:oklch(89% .095 80);--color-panel:oklch(46% .185 261);--color-panel-rule:oklch(60% .15 258);--color-panel-ink:oklch(92% .035 255);
- --color-warm:oklch(83% .125 72);--color-warm-deep:oklch(66% .15 50);--color-warm-ink:oklch(24% .05 60);--color-bad-hi:oklch(90% .06 35);
+ --color-band:oklch(26% .085 262);--color-band-2:oklch(25% .075 259);--color-spot:oklch(62% .16 255/.38);--color-shadow:oklch(10% .04 262/.55);--color-lift:oklch(33% .095 256);--color-panel:oklch(46% .185 261);--color-panel-rule:oklch(60% .15 258);--color-panel-ink:oklch(92% .035 255);--color-panel-text:oklch(98% .006 260);--color-panel-mark:oklch(89% .095 80);--color-panel-bad:oklch(90% .06 35);--color-brand:oklch(73% .155 250);
+ --color-warm:oklch(83% .125 72);--color-warm-deep:oklch(66% .15 50);--color-warm-ink:oklch(24% .05 60);
  --color-accent:oklch(73% .155 250);--color-accent-hi:oklch(82% .11 245);--color-accent-ink:oklch(17% .04 262);--color-accent-soft:oklch(28% .085 261);--color-accent-deep:oklch(43% .15 260);
  --color-ok:oklch(82% .11 245);--color-bad:oklch(75% .13 28);--color-bad-soft:oklch(23% .035 25);--color-warn:oklch(85% .1 85);--color-warn-soft:oklch(24% .03 80);
  --font:"Host Grotesk",ui-sans-serif,system-ui,sans-serif;
@@ -54,14 +54,14 @@ body:not(.loaded) .bar{background:none;border-color:transparent}
 .bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);height:var(--nav)}
 .brand{display:flex;align-items:center;gap:var(--space-2);color:inherit;text-decoration:none;font:500 var(--text-xl)/1 var(--serif);letter-spacing:-.01em;border-radius:var(--radius-control)}
 .brand svg{width:26px;height:26px;fill:none;stroke:var(--color-ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.brand circle{fill:var(--color-accent);stroke:none}
+.brand circle{fill:var(--color-brand);stroke:none}
 .steps{display:flex;gap:var(--space-1);margin:0;padding:0;list-style:none;font-size:var(--text-sm)}
 .steps a{display:flex;align-items:center;gap:var(--space-2);height:var(--nav);padding-inline:var(--space-3);color:var(--color-ink-2);text-decoration:none;white-space:nowrap}
 .steps a:focus-visible{outline-offset:-4px}
 .steps b{font-weight:400;color:var(--color-muted)}
 .steps a[aria-current]{color:var(--color-ink)}
 .steps a{position:relative}
-.steps a::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--color-accent);transform:scaleX(0);transition:transform 260ms var(--ease-out)}
+.steps a::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--color-brand);transform:scaleX(0);transition:transform 260ms var(--ease-out)}
 .steps a[aria-current]::after{transform:none}
 .steps a[aria-disabled]{color:var(--color-muted);cursor:not-allowed}
 
@@ -118,7 +118,8 @@ body:not(.loaded){--color-raised:var(--color-hero-raised);--color-well:var(--col
 .btn.quiet{padding-inline:var(--space-4);background:var(--color-raised);border-color:var(--color-rule-2);color:var(--color-ink);font-size:var(--text-sm)}
 .btn:active,.try button:active{transform:scale(.97)}
 @media (hover:hover) and (pointer:fine){
- .btn:hover{background:var(--color-accent-hi);border-color:var(--color-accent-hi)}
+ .btn.onpanel:hover{background:var(--color-panel-ink);border-color:var(--color-panel-ink)}
+ .btn:not(.onpanel):hover{background:var(--color-accent-hi);border-color:var(--color-accent-hi)}
  .btn.quiet:hover{background:var(--color-rule);border-color:var(--color-field)}
  [data-spotlight]:hover::before{opacity:1}
  .up-top:hover{background:var(--color-panel-rule)}
@@ -138,7 +139,7 @@ section{padding-block:var(--space-16)}
 #assume{--color-paper:var(--color-band);--color-rule:var(--color-rule-2)}
 #excel{--color-paper:var(--color-band-2);--color-raised:var(--color-lift)}
 #assume,#excel{border-image:conic-gradient(var(--color-paper) 0 0) fill 0//0 100vw}
-.banner{position:relative;overflow:clip;padding:var(--space-10) var(--space-10) var(--space-6);border-radius:var(--radius-panel);background:var(--color-panel);--color-rule:var(--color-panel-rule);--color-muted:var(--color-panel-ink);--color-ok:var(--color-ink);--color-bad:var(--color-bad-hi)}
+.banner{position:relative;overflow:clip;padding:var(--space-10) var(--space-10) var(--space-6);border-radius:var(--radius-panel);background:var(--color-panel);--color-rule:var(--color-panel-rule);--color-muted:var(--color-panel-ink);--color-ink:var(--color-panel-text);--color-ok:var(--color-ink);--color-bad:var(--color-panel-bad);color:var(--color-ink)}
 .banner>*{position:relative}
 #fan2{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #overview{padding-top:var(--space-6)}
@@ -176,7 +177,7 @@ h3{font-size:var(--text-lg);line-height:1.35;letter-spacing:-.01em}
 .chart .mine{fill:var(--color-accent);font-weight:500}
 .chart .col{fill:url(#colFill)}
 .chart .area{fill:url(#areaFill)}
-.chart .col.last{fill:url(#lastFill)}
+.chart .col.last{fill:var(--color-brand)}
 .chart .line{fill:none;stroke:var(--color-warm);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
 .chart .pt{fill:var(--color-paper);stroke:var(--color-warm);stroke-width:2}
 .chart .stem{stroke:var(--color-field);stroke-width:2}
@@ -260,29 +261,44 @@ td input[data-copied]{color:var(--color-warm)}
 
 /* the answer */
 #result{padding-block:var(--space-12)}
-.answer{--color-warm:var(--color-warm-hi);padding:var(--space-12);border-radius:var(--radius-panel);background:var(--color-panel);--color-accent:var(--color-ink);--color-accent-deep:var(--color-panel-rule);--color-field:var(--color-panel-ink);--color-muted:var(--color-panel-ink);--color-rule-2:var(--color-panel-rule);--color-ok:var(--color-ink);--color-bad:var(--color-bad-hi);display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-16);align-items:center}
+.answer{--color-ink:var(--color-panel-text);--color-ink-2:var(--color-panel-ink);color:var(--color-ink);--color-warm:var(--color-panel-mark);padding:var(--space-12);border-radius:var(--radius-panel);background:var(--color-panel);--color-accent:var(--color-ink);--color-accent-deep:var(--color-panel-rule);--color-field:var(--color-panel-ink);--color-muted:var(--color-panel-ink);--color-rule-2:var(--color-panel-rule);--color-ok:var(--color-ink);--color-bad:var(--color-panel-bad);display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-16);align-items:center}
 .answer h2{font-family:var(--font);font-size:var(--text-lg);letter-spacing:-.01em;color:var(--color-ink-2)}
 .num{margin-block:var(--space-6) var(--space-5);color:var(--color-accent);font-size:clamp(4.25rem,9.5vw,7.5rem);font-weight:500;line-height:1;letter-spacing:-.04em}
 .answer{overflow:clip}
 #upside{font-size:var(--text-lg);font-weight:500}
 
 /* excel */
-.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-5);margin-top:var(--space-10)}
-.pair>div{display:flex;flex-direction:column;align-items:flex-start;padding:var(--space-8);border-radius:var(--radius-panel);background:var(--color-raised)}
-.pair h3{font:500 1.75rem/1.2 var(--serif)}
-.pair .btn{margin-top:auto}
-.pair .drop{flex:1;display:grid;place-content:center;min-height:132px}
-.mini{width:100%;margin-bottom:var(--space-6);border:1px solid var(--color-rule-2);border-radius:var(--radius-control);background:var(--color-well);overflow:clip}
-.mini table{table-layout:fixed;font-size:var(--text-xs)}
-.mini :is(th,td):is(th,td){padding:var(--space-2);border:0;border-bottom:1px solid var(--color-rule);text-align:right;overflow:hidden;text-overflow:ellipsis}
+.btn svg{width:18px;height:18px;margin-right:var(--space-2);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn.onpanel{border-color:var(--color-panel-text);background:var(--color-panel-text);color:var(--color-panel)}
+.onpanel~.msg,.xlbar .msg{color:var(--color-panel-text)}
+.xlbar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4) var(--space-8);margin-top:var(--space-2);padding-block:var(--space-6) var(--space-2);border-top:1px solid var(--color-rule)}
+.xlbar p{margin-top:var(--space-1);font-size:var(--text-sm);color:var(--color-muted)}
+.xlbar .btn{flex:none}
+#xlAnswer{margin-top:var(--space-6)}
+#xlAnswerMsg,#xlModelMsg{max-width:40ch}
+.xlhero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:var(--space-12);align-items:center;padding:var(--space-12);border-radius:var(--radius-panel);background:var(--color-panel);color:var(--color-panel-text);overflow:clip}
+.xlhero h2{font-size:clamp(2.25rem,4.2vw,3.5rem);line-height:1.04}
+.xlhero>div>p:not(.msg,.fx){margin-top:var(--space-4);max-width:44ch;font-size:var(--text-lg);color:var(--color-panel-ink)}
+.xlhero>div:first-child ul{margin:var(--space-5) 0 var(--space-8);padding:0;list-style:none}
+.xlhero>div:first-child li{padding-block:var(--space-2);border-bottom:1px solid var(--color-panel-rule)}
+#excelBtn{height:56px;font-size:var(--text-lg)}
+.xlhero .mini{margin-right:calc(var(--space-24) * -1);width:auto;color:var(--color-ink);box-shadow:0 18px 48px var(--color-shadow)}
+.fx{display:flex;gap:var(--space-4);padding:var(--space-3);border-bottom:1px solid var(--color-rule);font-size:var(--text-sm);color:var(--color-ink-2)}
+.fx b{font-weight:500;color:var(--color-ink)}.fx i{color:var(--color-muted)}
+.tpl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-8) var(--space-12);align-items:center;margin-top:var(--space-5);padding:var(--space-8) var(--space-12);border-radius:var(--radius-panel);background:var(--color-raised)}
+.tpl h3{font:500 1.75rem/1.2 var(--serif)}
+.tpl p{margin-top:var(--space-2);max-width:48ch;color:var(--color-ink-2)}
+.tpl .drop{display:grid;place-content:center;min-height:132px}
+.mini{width:100%;border:1px solid var(--color-rule-2);border-radius:var(--radius-box);background:var(--color-well);overflow:clip}
+.mini table{table-layout:fixed;font-size:var(--text-sm)}
+.mini :is(th,td):is(th,td){padding:var(--space-3) var(--space-2);border:0;border-bottom:1px solid var(--color-rule);text-align:right;overflow:hidden;text-overflow:ellipsis}
 .mini :is(th,td)+:is(th,td){border-left:1px solid var(--color-rule)}
-.mini :is(th,td):first-child{width:27%;text-align:left}
+.mini :is(th,td):first-child{width:20%;padding-left:var(--space-3);text-align:left}
 .mini tr:first-child :is(th,td){text-align:center;color:var(--color-muted);background:var(--color-paper)}
 .mini .typed{color:var(--color-accent)}
 .sheets{display:flex;margin:0;padding:0 var(--space-2);list-style:none;font-size:var(--text-xs);color:var(--color-muted)}
 .sheets li{padding:var(--space-2) var(--space-3);white-space:nowrap}
 .sheets .on{color:var(--color-ink);box-shadow:inset 0 2px 0 var(--color-accent)}
-.pair p{margin:var(--space-2) 0 var(--space-6);max-width:48ch;color:var(--color-ink-2)}
 .drop{position:relative;display:block;width:100%;padding:var(--space-5);border:1px dashed var(--color-field);border-radius:var(--radius-box);text-align:center;cursor:pointer;transition:background-color var(--dur-state) ease,border-color var(--dur-state) ease}
 .drop u{text-decoration-color:var(--color-accent);text-underline-offset:.3em}
 .drop small{display:block;font-size:var(--text-xs);color:var(--color-muted)}
@@ -309,9 +325,8 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
  section{padding-block:var(--space-12)}
  .hero{grid-template-columns:minmax(0,1fr);row-gap:var(--space-8);padding-block:var(--space-10)}
  .fig{width:100%;max-width:420px;margin-inline:auto}
- .split,.answer,.pair{grid-template-columns:minmax(0,1fr);gap:var(--space-10)}
- .pair{gap:var(--space-4)}
- .pair>div{padding:var(--space-5)}
+ .split,.answer,.xlhero,.tpl{grid-template-columns:minmax(0,1fr);gap:var(--space-10)}
+ .xlhero,.tpl{padding:var(--space-8) var(--space-5)}
  .banner{padding:var(--space-6) var(--space-5) var(--space-2)}
  .answer{padding:var(--space-8) var(--space-5)}
  .fig .stage{width:100%;margin:0}
@@ -338,6 +353,10 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
  .kpi:nth-child(odd){padding-left:0;border-left:0}
  .kpi:nth-child(n+3){border-top:1px solid var(--color-rule)}
  .terminal{grid-template-columns:minmax(0,1fr)}
+ .xlbar{flex-direction:column;align-items:stretch}
+ .xlhero .mini{margin-right:0}
+ .mini :is(th,td):nth-child(n+5){display:none}
+ .mini :is(th,td):first-child{width:28%}
  .starter{flex-direction:column;align-items:stretch}
  .btn{width:100%}
  .search .btn{width:auto}
@@ -378,7 +397,7 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
   <p class="lede">Load a company’s filings, forecast its next five years, and get a price per share with the Excel model behind it.</p>
   <form id="loadForm" class="search" autocomplete="off">
    <label><span>Ticker</span><input id="ticker" name="ticker" placeholder="NVDA" required spellcheck="false" autocapitalize="characters" maxlength="10"></label>
-   <label><span>Peers, up to 5</span><input id="peers" name="peers" placeholder="AMD, AVGO, QCOM" spellcheck="false" autocapitalize="characters"></label>
+   <label><span>Peers, optional</span><input id="peers" name="peers" placeholder="Picked for you" spellcheck="false" autocapitalize="characters"></label>
    <button class="btn" id="loadBtn" type="submit"><span class="spin" aria-hidden="true"></span>Load company</button>
   </form>
   <div class="try">Or try
@@ -388,7 +407,7 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
    <button type="button" data-t="NKE" data-p="DECK, LULU, VFC, CROX">Nike</button>
   </div>
   <div class="loading" id="loading" role="status" hidden>
-   <ul id="loadSteps"><li>Reading 10-K filings from SEC EDGAR</li><li>Getting price, shares and beta from Yahoo Finance</li><li>Cross-checking with Alpha Vantage and Finnhub</li><li>Checking your peers</li><li>Getting today’s Treasury yield</li></ul>
+   <ul id="loadSteps"><li>Reading 10-K filings from SEC EDGAR</li><li>Getting price, shares and beta from Yahoo Finance</li><li>Cross-checking with Alpha Vantage and Finnhub</li><li>Finding and checking peers</li><li>Getting today’s Treasury yield</li></ul>
   </div>
   <p class="msg" id="status" role="alert"></p>
  </div>
@@ -408,6 +427,8 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
   <div class="quote"><small>Share price today</small><span id="priceNow"></span></div>
  </div>
  <div class="kpis" id="kpis"></div>
+ <div class="xlbar"><div><h3>The Excel model is ready</h3><p>Download it now and forecast in Excel, or fill in your numbers below first.</p><p class="msg" id="xlTopMsg" role="status"></p></div>
+  <button type="button" class="btn onpanel" id="xlTop"><span class="spin" aria-hidden="true"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M5.5 9l4.500 4.500L14.500 9M4 17h12"/></svg>Download Excel</button></div>
  </div>
  <div id="warnings"></div>
  <div class="block">
@@ -416,7 +437,7 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
   <div class="scroll" tabindex="0" role="region" aria-label="Financials by year"><table id="fin"></table></div>
  </div>
  <div class="split">
-  <div><h3>Peers</h3><table id="peerTable"></table></div>
+  <div><h3>Peers</h3><p class="hint" id="peerNote" hidden></p><table id="peerTable"></table></div>
   <div><h3>Where the numbers come from</h3><ul class="sources" id="chips"></ul></div>
  </div>
 </section>
@@ -454,6 +475,8 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
    <h2>Your value per share</h2>
    <div class="num" id="price"></div>
    <p id="upside"></p>
+   <button type="button" class="btn onpanel" id="xlAnswer"><span class="spin" aria-hidden="true"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M5.5 9l4.500 4.500L14.500 9M4 17h12"/></svg>Download this in Excel</button>
+   <p class="msg" id="xlAnswerMsg" role="status"></p>
   </div>
   <svg class="chart" id="bars" role="img" aria-label="Value by method compared with today’s price"></svg>
  </div>
@@ -465,19 +488,22 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
 </section>
 
 <section id="excel">
- <h2>Take it into Excel</h2>
- <div class="pair">
-  <div data-spotlight>
-   <h3>Full DCF model</h3>
-   <p>Financials, peers, the data check, WACC, your projection and sensitivity tables, all as live formulas.</p>
-   <div class="mini" aria-hidden="true"><table id="mini"></table><ul class="sheets"><li>Financials</li><li class="on">Revenue Build</li><li>WACC</li><li>Sensitivity</li></ul></div>
-   <button type="button" class="btn" id="excelBtn"><span class="spin" aria-hidden="true"></span>Download model</button>
+ <div class="xlhero" data-spotlight>
+  <div>
+   <h2 id="xlTitle">The full model, in Excel</h2>
+   <p>18 sheets and more than 1,000 live formulas. Change any assumption and the value updates itself.</p>
+   <ul><li>Your forecast, placed in the right cells</li><li>Financials, peers and the data check</li><li>Discount rate and sensitivity tables</li></ul>
+   <button type="button" class="btn onpanel" id="excelBtn"><span class="spin" aria-hidden="true"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M5.5 9l4.500 4.500L14.500 9M4 17h12"/></svg>Download the model</button>
+   <p class="msg" id="xlModelMsg" role="status"></p>
   </div>
-  <div data-spotlight>
-   <h3>Your own template</h3>
+  <div class="mini" aria-hidden="true"><p class="fx"><b>I7</b><i>fx</i>=H7*(1+I30)</p><table id="mini"></table><ul class="sheets"><li>Financials</li><li class="on">Revenue Build</li><li>WACC</li><li>Sensitivity</li></ul></div>
+ </div>
+ <div class="tpl" data-spotlight>
+  <div>
+   <h3>Or use your own template</h3>
    <p>Figures go where your row labels and year headers match. Formulas are never overwritten. Your assumptions are added once every box in step 2 is filled.</p>
-   <label class="drop" id="drop"></label>
   </div>
+  <label class="drop" id="drop"></label>
  </div>
  <p class="msg" id="xlError" role="alert"></p>
  <div class="block" id="tplResult" hidden>
@@ -1291,7 +1317,7 @@ const GROUPS=[["Income statement",[["growth","Revenue growth"],["cogs","Cost of 
  ["Working capital, % of revenue",[["receivables","Receivables"],["inventory","Inventory"],["prepaid","Prepaid & other"],["payables","Payables"],["accrued","Accrued liabilities"],["deferred","Deferred revenue"]]]];
 const FIELDS=GROUPS.flatMap(g=>g[1]);
 const LABEL={revenue:"Revenue",operating_income:"Operating income",net_income:"Net income",d_and_a:"D&A",capex:"CapEx",price:"Share price",shares:"Shares outstanding",beta:"Beta",risk_free:"Risk-free rate",total_debt:"Total debt",cash:"Cash",...Object.fromEntries(FIELDS)};
-let data=null,valued=null;
+let data=null,valued=null,autoPeers=false;
 function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e}
 function th(text,scope,cls){const e=el("th",text,cls);e.scope=scope;return e}
 function table(node,head,rows){node.replaceChildren();
@@ -1337,7 +1363,7 @@ function loadingSteps(on){const li=[...$("loadSteps").children];clearInterval(ti
  ticker=setInterval(()=>{if(i<li.length-1){i++;mark()}},4500)}
 
 $("loadForm").onsubmit=async e=>{e.preventDefault();busy($("loadBtn"),true);$("company").hidden=true;$("result").hidden=true;say("status");loadingSteps(true);
- try{data=await (await post("/api/load",{ticker:$("ticker").value,peers:$("peers").value})).json();loadingSteps(false);show()}
+ try{data=await (await post("/api/load",{ticker:$("ticker").value,peers:$("peers").value})).json();autoPeers=!/[^,;\s]/.test($("peers").value);loadingSteps(false);show()}
  catch(err){loadingSteps(false);document.body.classList.remove("loaded");say("status",/not found in SEC ticker list/.test(err.message)?"The SEC has no company under that ticker. Check the spelling, or try another U.S.-listed company.":err.message)}
  busy($("loadBtn"),false)};
 
@@ -1396,7 +1422,8 @@ function drawLive(){
   if(c.grip){c.grip.style.transform=`translateY(${y}px)`;c.bar.classList.toggle("ghost",g[c.k]==null)}});
  const h=k=>[...document.querySelectorAll(`[data-key="${k}"]`)].at(-1).value,cost=["cogs","sga","rnd","other"].map(h),y=+Object.keys(data.financials).at(-1);
  $("liveNote").textContent=g.some(x=>x==null)?"Drag a blue bar, or type in the boxes below.":`FY${y+5} revenue ${big(f[4])}, ${pct((f[4]/live.base)**.2-1)} a year`+(cost.includes("")?".":`, with an operating margin of ${pct(1-cost.reduce((a,v)=>a+ +v,0)/100)}.`);
- table($("mini"),["","I","J","K"],[["",...[1,2,3].map(i=>"FY"+(y+i))],["Growth",...g.slice(0,3).map(v=>el("span",v==null?"":pct(v),"typed"))],["Revenue",...f.slice(0,3).map((v,i)=>g[i]==null?"":mm(v))]])}
+ const hg=Object.values(data.history.growth).at(-1); /* same columns and formula as the Revenue Build sheet */
+ table($("mini"),["","H","I","J","K"],[["",...[0,1,2,3].map(i=>"FY"+(y+i))],["Growth",pct(hg),...g.slice(0,3).map(v=>el("span",v==null?"":pct(v),"typed"))],["Revenue",mm(live.base),...f.slice(0,3).map((v,i)=>g[i]==null?"":mm(v))]])}
 function dragBar(e,k,hit){
  e.preventDefault();hit.setPointerCapture(e.pointerId);live.held=true;
  const boxes=growthBoxes(),box=live.svg.getBoundingClientRect(),empty=boxes.findIndex(b=>b.value===""),from=empty<0||empty>k?k:empty;
@@ -1441,6 +1468,8 @@ function show(){
  sheet();
  $("mult").value="";$("pgr").value="";say("formError");
  $("multHint").textContent=`Leave these empty to use the peer median multiple (${times(data.exit_multiple)}) and 2.5% growth. The peer median is capped so it never implies more than 3% growth forever. Today’s risk-free rate is ${pct(data.risk_free)}.`;
+ $("peerNote").hidden=!autoPeers;$("peerNote").textContent=data.peers.length?"You left peers empty, so these were picked for you: similar companies, closest in size. To use your own, type them at the top and load again.":"No similar companies were found. Type peers at the top and load again.";
+ $("xlTitle").textContent=`The full ${data.ticker} model, in Excel`;say("xlTopMsg");say("xlAnswerMsg");
  openBanner();goTo("company")}
 
 function sheet(){
@@ -1487,7 +1516,7 @@ function football(v,play){
   const y=top+i*gap,X=x(p),mine=i===2?" mine":"",right=p>=now,tight=right?X+80>W:X-80<L;
   mk("text",{x:0,y:wide?y+5:y-20,class:i===2?"now":""},wide&&i===2?"Your value":n);
   const stem=mk("line",{x1:cx,x2:X,y1:y,y2:y,class:"stem"+mine}),dot=mk("circle",{cx:X,cy:y,r:i===2?8:6,class:"dot"+mine});
-  mk("text",{x:tight?X:X+(right?16:-16),y:tight?y-16:y+5,"text-anchor":tight?(right?"end":"start"):right?"start":"end",class:mine.trim()},money(p));
+  mk("text",{x:tight?X:X+(right?16:-16),y:tight?(wide?y-16:y+24):y+5,"text-anchor":tight?(right?"end":"start"):right?"start":"end",class:mine.trim()},money(p));
   if(play&&!reduced){const o={duration:500,easing:EASE};stem.style.transformOrigin=`${cx}px 0`;
    stem.animate([{transform:"scaleX(0)"},{transform:"none"}],o);dot.animate([{transform:`translateX(${cx-X}px)`},{transform:"none"}],o)}});
  mk("line",{x1:cx,x2:cx,y1:28,y2:foot,class:"today"});
@@ -1512,11 +1541,14 @@ let width=innerWidth;
 addEventListener("resize",()=>{if(innerWidth===width||!data)return;width=innerWidth;chart();buildLive();if(valued&&!$("result").hidden){football(valued);flow(valued)}});
 
 function save(blob,name){const a=el("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-$("excelBtn").onclick=async()=>{say("xlError");busy($("excelBtn"),true);
+async function excel(btn,msg){say(msg);busy(btn,true);
  try{const p=payload();save(await (await post("/api/excel",p)).blob(),data.ticker+"_research.xlsx");
-  if(Object.values(p.inputs).flat().some(v=>v===null))say("xlError","Downloaded. Boxes you left empty in step 2 are blank in the Excel file, ready for you to fill in there.",true)}
- catch(err){say("xlError",err.message)}
- busy($("excelBtn"),false)};
+  if(Object.values(p.inputs).flat().some(v=>v===null))say(msg,"Downloaded. Boxes you left empty in step 2 are blank in the Excel file, ready for you to fill in there.",true)}
+ catch(err){say(msg,err.message)}
+ busy(btn,false)}
+$("excelBtn").onclick=()=>excel($("excelBtn"),"xlModelMsg");
+$("xlTop").onclick=()=>excel($("xlTop"),"xlTopMsg");
+$("xlAnswer").onclick=()=>excel($("xlAnswer"),"xlAnswerMsg");
 
 async function upload(file){
  say("xlError");$("tplResult").hidden=true;
@@ -1550,7 +1582,7 @@ document.querySelectorAll("[data-spotlight]").forEach(n=>n.addEventListener("poi
 /* Sections ease in the first time they are reached. */
 if(!reduced){const seen=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;seen.unobserve(e.target);
  e.target.animate([{opacity:0,transform:"translateY(24px)"},{opacity:1,transform:"none"}],{duration:600,easing:EASE})}),{rootMargin:"0px 0px -6% 0px"});
- document.querySelectorAll(".split>div,.pair>div,.live,#assume>h2,#excel>h2,#overview .block").forEach(n=>seen.observe(n))}
+ document.querySelectorAll(".split>div,.tpl,.xlhero,.live,#assume>h2,#overview .block").forEach(n=>seen.observe(n))}
 
 /* One past, many futures. Behind the search the fan leans with the growth rate on the drawing. */
 const css=getComputedStyle(document.body),tone=n=>css.getPropertyValue("--color-"+n);

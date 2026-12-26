@@ -317,9 +317,9 @@ def _peer_sheet(wb, target, checks):
     ws["A1"].value = f"{target.ticker}: peers used for beta"
     ws["A1"].font = Font(name=FONT, bold=True, size=14, color="1F3864")
     ws["A2"].value = (f"{target.ticker} SEC industry code: {target.sic or 'n/a'} "
-                      f"({target.sic_desc or 'n/a'}). Peers are the ones you entered (the "
-                      "command-line version can also add peers automatically; see 'Chosen by'). 3-5 valid peers "
-                      "recommended. Valid = US-headquartered, reports in USD, beta 0.1-2.5. "
+                      f"({target.sic_desc or 'n/a'}). Peers are the ones you entered, or "
+                      "same-industry companies closest in size if you entered none (see 'Chosen by'). 3-5 valid peers "
+                      "recommended. Valid = US-headquartered, beta 0.1-2.5. "
                       "The exit multiple is the median EV/EBITDA of the peers used.")
     ws["A2"].font = Font(name=FONT, italic=True, size=9, color="595959")
     _header(ws, 4, ["Ticker", "Company", "Chosen by", "Revenue ($mm)", "Raw beta",

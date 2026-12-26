@@ -17,7 +17,8 @@ so the time goes into the assumptions.
 
 ## What it does
 
-1. **Pulls the company's financials.** Enter a ticker and up to five peers. The app reads the
+1. **Pulls the company's financials.** Enter a ticker and up to five peers,
+   or leave peers empty to have similar companies picked by industry and size. The app reads the
    company's 10-K data from SEC EDGAR and its price, share count and beta from Yahoo Finance.
 2. **Cross-checks the numbers.** With free API keys, Alpha Vantage and Finnhub are checked against the
    SEC figures. Any figure more than 10% from the median of the other sources is flagged.
