@@ -36,4 +36,44 @@ try:
     raise AssertionError("an unknown currency must stop the load, never pass as dollars")
 except data.DataError:
     pass
+
+# peers load at the same time but are judged in list order, and the SEC list is a backup only
+import time  # noqa: E402
+from dataclasses import replace  # noqa: E402
+from eqr import market  # noqa: E402
+live = replace(data.sample_company("ACME"), is_sample=False)
+
+
+def slow_first(t):
+    time.sleep({"P1": 0.3, "P2": 0.2, "P3": 0.1}.get(t, 0))
+    if t == "P2":
+        raise data.DataError("no data")
+    return replace(data.sample_company(t), beta=9.0 if t == "P3" else 1.0)
+
+
+def pick_peers(yahoo, sec):
+    asked, logged = [], []
+    market.yahoo_peer_candidates = lambda *a: [(t, "yahoo") for t in yahoo]
+    market.auto_peer_candidates = lambda *a: asked.append(1) or sec
+    checks = market.select_peers(live, [], slow_first, "ua", log=logged.append)
+    return [(c.company.ticker, c.reason, c.found_by) for c in checks], len(asked), logged[1:]
+
+
+used, wide = [(t, "used", "yahoo") for t in ("P1", "P4", "P5")], ("P3", "beta 9.00 outside 0.1-2.5", "yahoo")
+assert pick_peers(["P1", "P2", "P3", "P4", "P5", "P6"], ["S1"]) == \
+    ([used[0], wide, *used[1:]], 0, ["  P1: used", "  skipped P2: no data", f"  P3: {wide[1]}", "  P4: used", "  P5: used"])
+assert pick_peers(["P1", "P3", "P4"], ["P1", "S1", "S2"])[:2] == \
+    ([used[0], wide, used[1], ("S1", "used", "SEC industry 7374")], 1)
+
+# a company with only one source still gets every sheet
+import tempfile  # noqa: E402
+from openpyxl import load_workbook  # noqa: E402
+from eqr.pipeline import excel, load_research  # noqa: E402
+from eqr.template_dcf import INPUT_ROWS  # noqa: E402
+r = load_research("ACME", [], sec_user_agent=None, source="sample", log=lambda *a: None)
+r.target.sec_financials = r.target.alt_financials = r.target.extra_sources = None
+with tempfile.TemporaryDirectory() as d:
+    excel(r, {k: [None] * 5 for k in INPUT_ROWS}, d + "/m.xlsx")
+    sheets = load_workbook(d + "/m.xlsx").sheetnames
+assert len(sheets) == 18 and "Data Check" in sheets, sheets
 print("ok")

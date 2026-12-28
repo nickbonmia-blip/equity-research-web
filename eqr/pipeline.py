@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 import pandas as pd
@@ -9,7 +10,8 @@ import pandas as pd
 from .checks import reconcile, summary
 from .data import CompanyData, DataError, load_company
 from .excel_report import build_workbook
-from .market import DAMODARAN_ERP, ExitMultiple, PeerCheck, exit_multiple, risk_free_rate, select_peers
+from .market import (DAMODARAN_ERP, LOADS_AT_ONCE, ExitMultiple, PeerCheck, exit_multiple, risk_free_rate,
+                     select_peers)
 from .template_dcf import (INPUT_ROWS, TemplateAssumptions, _by_year, _cost_lines, fill_template,
                            preview_valuation, write_inputs)
 
@@ -32,19 +34,23 @@ def load_research(ticker: str, peers: list[str], *, sec_user_agent: str | None, 
 
     target = load(ticker)
     from .sources import fetch_all
-    if source != "sample":
-        target.extra_sources, target.source_status = fetch_all(target.ticker)
-        target.extra_sources = {k: df * target.fx for k, df in target.extra_sources.items()}
-    user_peers, skipped = [], []
-    for p in peers:
-        try:
-            user_peers.append(load(p))
-        except DataError as e:
-            skipped.append(f"{p}: {e}")
-    checks = select_peers(target, user_peers, load, sec_user_agent if source != "sample" else None,
-                          log=log, auto=not peers)   # no peers typed: find them
+    live = source != "sample"
+    with ThreadPoolExecutor(LOADS_AT_ONCE) as pool:     # none of these needs another's answer
+        extra = pool.submit(fetch_all, target.ticker) if live else None
+        rate = pool.submit(risk_free_rate) if live else None
+        user_peers, skipped = [], []
+        for p, job in [(p, pool.submit(load, p)) for p in peers]:
+            try:
+                user_peers.append(job.result())
+            except DataError as e:
+                skipped.append(f"{p}: {e}")
+        checks = select_peers(target, user_peers, load, sec_user_agent if live else None,
+                              log=log, auto=not peers)   # no peers typed: find them
+    if live:
+        found, target.source_status = extra.result()
+        target.extra_sources = {k: df * target.fx for k, df in found.items()}
     used = [c.company for c in checks if c.used]
-    rf, note = (0.045, "sample default") if source == "sample" else risk_free_rate()
+    rf, note = rate.result() if live else (0.045, "sample default")
     return Research(target, checks, used, exit_multiple(target, used, None), rf, note, skipped)
 
 
@@ -94,7 +100,7 @@ def company_warnings(r: Research) -> list[str]:
     if msg:
         out.append(msg)
     if len(r.peers_used) < 3:
-        out.append(f"Only {len(r.peers_used)} usable peer(s). Add more for a sturdier discount rate.")
+        out.append(f"Only {len(r.peers_used)} usable peer{'' if len(r.peers_used) == 1 else 's'}. Add more for a sturdier discount rate.")
     out += [f"Skipped peer {s}" for s in r.skipped]
     return out
 

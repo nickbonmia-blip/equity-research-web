@@ -59,15 +59,15 @@ body:not(.loaded) .bar{background:none;border-color:transparent}
 .steps a{display:flex;align-items:center;gap:var(--space-2);height:var(--nav);padding-inline:var(--space-3);color:var(--color-ink-2);text-decoration:none;white-space:nowrap}
 .steps a:focus-visible{outline-offset:-4px}
 .steps b{font-weight:400;color:var(--color-muted)}
+.steps [aria-current] b{color:var(--page,var(--color-brand))}
 .steps a[aria-current]{color:var(--color-ink)}
 .steps a{position:relative}
-.steps a::after{content:"";position:absolute;inset:auto 0 0;height:2px;background:var(--color-brand);transform:scaleX(0);transition:transform 260ms var(--ease-out)}
-.steps a[aria-current]::after{transform:none}
+.steps a::after{content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--page,var(--color-brand));transform:scaleX(0);transform-origin:var(--leave,right);transition:transform 260ms var(--ease-out)}
+.steps a[aria-current]::after{transform:none;transform-origin:var(--enter,left)}
 .steps a[aria-disabled]{color:var(--color-muted);cursor:not-allowed}
 
 /* search */
 .stagewrap{flex:1;position:relative;display:flex;flex-direction:column}
-#fan{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .pause{position:absolute;right:var(--space-6);bottom:var(--space-3);min-height:36px;padding:0 var(--space-2);border:0;border-radius:var(--radius-control);background:none;color:var(--color-muted);font-size:var(--text-xs);cursor:pointer}
 .w{display:inline-block;overflow:clip;overflow-clip-margin:.05em;padding-bottom:.16em;margin-bottom:-.16em}
 .w>span{display:inline-block;animation:rise .8s var(--ease-out) backwards;animation-delay:calc(var(--i)*55ms)}
@@ -87,6 +87,13 @@ body:not(.loaded){--color-raised:var(--color-hero-raised);--color-well:var(--col
 .search input:focus-visible{outline:0}
 .search label:has(:focus-visible){outline:2px solid var(--color-accent);outline-offset:-2px;border-radius:calc(var(--radius-box) - 1px)}
 .search .btn{margin:var(--space-2);height:auto}
+.search input:not(:placeholder-shown){padding-right:var(--space-6)}
+.clear{position:absolute;right:var(--space-1);bottom:var(--space-1);width:36px;height:36px;display:grid;place-items:center;padding:0;border:0;border-radius:var(--radius-control);background:none;color:var(--color-muted);cursor:pointer;transition:transform var(--dur-press) var(--ease-out),opacity var(--dur-state) ease,visibility var(--dur-state)}
+input:placeholder-shown~.clear{opacity:0;visibility:hidden}
+.clear svg,.toast svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round}
+.clear:active,.toast button:active{transform:scale(.97)}
+.ghost-text{position:absolute;left:var(--space-4);bottom:var(--space-2);right:var(--space-4);overflow:hidden;white-space:nowrap;font-size:var(--text-lg);line-height:1.5;pointer-events:none}
+.search label .ghost-text{color:var(--color-ink);font-size:var(--text-lg)}
 ::placeholder{color:var(--color-muted);opacity:1}
 #ticker{text-transform:uppercase}
 .try{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-1);margin-top:var(--space-4);font-size:var(--text-sm);color:var(--color-muted)}
@@ -101,6 +108,22 @@ body:not(.loaded){--color-raised:var(--color-hero-raised);--color-well:var(--col
 .loading ul{display:grid;gap:var(--space-1);margin:0;padding:0;list-style:none;font-size:var(--text-sm);color:var(--color-muted)}
 .loading li{transition:color var(--dur-state) ease}
 .loading li.on{color:var(--color-ink)}
+@media (prefers-reduced-motion:no-preference){@supports (background-clip:text){.loading li.on{width:max-content;max-width:100%;color:transparent;background:linear-gradient(100deg,var(--color-ink) 40%,var(--color-field) 50%,var(--color-ink) 60%) 100% 0/300% 100%;background-clip:text;animation:sheen 1.8s linear infinite}}}
+@keyframes sheen{to{background-position:0 0}}
+/* loading another company: the shape of the page it will fill */
+.skel{padding-top:var(--space-6)}
+body:not(.loaded) .skel{display:none}
+.skel i{display:block;height:20px;width:30%;border-radius:var(--radius-control);background:var(--color-raised)}
+.skel>i{margin-top:var(--space-12)}
+.skel-banner{padding:var(--space-10);border-radius:var(--radius-panel);background:var(--color-raised)}
+.skel-banner i{background:var(--color-rule-2)}
+.skel-banner>i:first-child{height:44px;width:55%;margin-bottom:var(--space-4)}
+.skel-banner>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--space-8);margin-top:var(--space-10)}
+.skel-banner>div i{width:80%;height:48px}
+.skel-bars{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-8);align-items:end;height:200px;margin-top:var(--space-6)}
+.skel-bars i{width:100%;height:50%}.skel-bars i:nth-child(2){height:58%}.skel-bars i:nth-child(3){height:66%}.skel-bars i:nth-child(4){height:80%}.skel-bars i:nth-child(5){height:94%}
+.skel{animation:breathe 1.6s ease-in-out infinite alternate}
+@keyframes breathe{to{opacity:.55}}
 .msg{font-size:var(--text-sm);color:var(--color-bad)}
 .msg:not(:empty){margin-top:var(--space-4)}
 .msg.ok{color:var(--color-ok)}
@@ -108,10 +131,14 @@ body:not(.loaded){--color-raised:var(--color-hero-raised);--color-well:var(--col
 /* once a company is loaded the search shrinks to a toolbar */
 .loaded .hero{flex:none;display:block;padding-block:var(--space-6) 0}
 .loaded .hero h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.loaded :is(.lede,.try,.fig,#fan,.pause){display:none}
+.loaded :is(.lede,.try,.fig,.pause){display:none}
 .loaded .stagewrap{flex:none}
 .loaded .search{animation:none}
 .loaded .search{margin-top:0}
+
+.search{view-transition-name:search}
+::view-transition-group(search){animation-duration:380ms;animation-timing-function:cubic-bezier(.77,0,.175,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:240ms}
 
 /* buttons: one filled, one outlined */
 .btn{position:relative;display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 var(--space-8);border:1px solid var(--color-accent);border-radius:var(--radius-control);background:var(--color-accent);color:var(--color-accent-ink);font-weight:500;white-space:nowrap;cursor:pointer;transition:transform var(--dur-press) var(--ease-out),background-color var(--dur-state) ease,border-color var(--dur-state) ease}
@@ -123,6 +150,13 @@ body:not(.loaded){--color-raised:var(--color-hero-raised);--color-well:var(--col
  .btn.quiet:hover{background:var(--color-rule);border-color:var(--color-field)}
  [data-spotlight]:hover::before{opacity:1}
  .up-top:hover{background:var(--color-panel-rule)}
+ .news a:hover b{text-decoration:underline;text-underline-offset:.2em}
+ .news a:hover svg{transform:translate(2px,-2px);stroke:var(--color-ink)}
+ :is(.clear,.toast button):hover{color:var(--color-ink)}
+ #nextBtn:not(.quiet):hover{background:var(--color-ink)!important;border-color:var(--color-ink)!important}
+ #nextBtn:hover svg{transform:translateX(3px)}
+ .picks button:hover,.picks button:hover b{color:var(--color-ink)}
+ .wire a:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.15em}
  .try button:hover{color:var(--color-ink);text-decoration-color:var(--color-accent)}
  .steps a:not([aria-disabled]):hover{color:var(--color-ink)}
  .drop:hover{border-color:var(--color-muted);background:var(--color-raised)}
@@ -135,10 +169,32 @@ body:not(.loaded){--color-raised:var(--color-hero-raised);--color-well:var(--col
 
 /* sections: rows and rules, no cards */
 section{padding-block:var(--space-16)}
-/* full-width bands of colour behind the centred sections */
-#assume{--color-paper:var(--color-band);--color-rule:var(--color-rule-2)}
-#excel{--color-paper:var(--color-band-2);--color-raised:var(--color-lift)}
-#assume,#excel{border-image:conic-gradient(var(--color-paper) 0 0) fill 0//0 100vw}
+/* after loading, each step is a page: the same blue ground, with its own accent and lead panel */
+body[data-page="1"]{--page:oklch(79% .1 272)}body[data-page="2"]{--page:var(--color-warm)}body[data-page="3"]{--page:oklch(83% .09 235)}
+section.off{display:none}
+main section{padding-block:var(--space-10) var(--space-8)}
+main h2:focus{outline:0}
+#excel{--color-raised:var(--color-lift);--color-panel:oklch(47% .125 248);--color-panel-rule:oklch(62% .11 246)}
+.pager{display:flex;justify-content:space-between;gap:var(--space-4);padding-block:var(--space-6) var(--space-16);border-top:1px solid var(--color-rule)}
+.pager .btn{height:52px;padding-inline:var(--space-6);font-size:var(--text-base)}
+.pager #nextBtn:not(.quiet){margin-left:auto;background:var(--page,var(--color-accent));border-color:var(--page,var(--color-accent))}
+.pager #nextBtn{margin-left:auto}
+#nextBtn svg{margin:0 -4px 0 var(--space-2);transition:transform var(--dur-state) var(--ease-out)}
+/* figure tabs: the name, the latest number, and a line under the one in the chart */
+.picks{display:grid;align-items:end;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:var(--space-4);border-bottom:1px solid var(--color-rule)}
+.picks button{position:relative;padding:var(--space-3) var(--space-3) var(--space-4) 0;border:0;background:none;color:var(--color-muted);font-size:var(--text-sm);text-align:left;cursor:pointer;transition:color var(--dur-state) ease}
+.picks b{display:block;margin-top:var(--space-1);font:500 1.375rem/1.2 var(--serif);color:var(--color-ink-2);transition:color var(--dur-state) ease}
+.picks button::after{content:"";position:absolute;inset:auto var(--space-4) -1px 0;height:3px;background:var(--color-accent);transform:scaleX(0);transform-origin:left;transition:transform 220ms var(--ease-out)}
+.picks [aria-pressed=true]{color:var(--color-ink)}.picks [aria-pressed=true] b{color:var(--color-ink)}
+.picks [aria-pressed=true]::after{transform:none}
+.full{margin-top:var(--space-5);interpolate-size:allow-keywords}
+.full summary{width:max-content;list-style:none}.full summary::-webkit-details-marker{display:none}
+.full::details-content{height:0;overflow:clip;transition:height 260ms var(--ease-out),content-visibility 260ms allow-discrete}
+.full[open]::details-content{height:auto}
+.full .scroll{margin-top:var(--space-4)}
+.chart .col.minus{fill:var(--color-warm-deep)}
+.meter{display:inline-block;width:min(120px,100%)}
+.meter i{display:block;height:4px;margin-top:var(--space-1);border-radius:2px;background:var(--color-accent);transform:scaleX(var(--v));transform-origin:right}
 .banner{position:relative;overflow:clip;padding:var(--space-10) var(--space-10) var(--space-6);border-radius:var(--radius-panel);background:var(--color-panel);--color-rule:var(--color-panel-rule);--color-muted:var(--color-panel-ink);--color-ink:var(--color-panel-text);--color-ok:var(--color-ink);--color-bad:var(--color-panel-bad);color:var(--color-ink)}
 .banner>*{position:relative}
 #fan2{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -153,10 +209,10 @@ h3{font-size:var(--text-lg);line-height:1.35;letter-spacing:-.01em}
 .quote small{display:block;margin-bottom:var(--space-1);font-size:var(--text-sm);line-height:1.5;letter-spacing:0;color:var(--color-muted)}
 .head .hint{margin-top:var(--space-2)}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:var(--space-8);border-top:1px solid var(--color-rule)}
-.kpi{padding:var(--space-5)}
+.kpi{display:flex;flex-direction:column;justify-content:space-between;padding:var(--space-5)}
 .kpi:first-child{padding-left:0}
 .kpi+.kpi{border-left:1px solid var(--color-rule)}
-.kpi span{display:block;font-size:var(--text-sm);color:var(--color-muted)}
+.kpi>span{display:block;font-size:var(--text-sm);color:var(--color-muted)}
 .kpi strong{display:block;margin-top:var(--space-1);font-size:var(--text-2xl);line-height:1.1;font-weight:500;letter-spacing:-.025em}
 .up{color:var(--color-ok)}.down{color:var(--color-bad)}
 .block{margin-top:var(--space-12)}
@@ -168,6 +224,56 @@ h3{font-size:var(--text-lg);line-height:1.35;letter-spacing:-.01em}
 .sources svg{width:16px;height:16px;fill:none;stroke:var(--color-ok);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .sources .off svg{stroke:var(--color-muted)}
 .sources span:last-child{color:var(--color-muted);text-align:right}
+.news{margin:var(--space-3) 0 0;padding:0;list-style:none}
+.news li{border-bottom:1px solid var(--color-rule)}
+.news a{position:relative;display:block;padding:var(--space-3) var(--space-8) var(--space-3) 0;color:inherit;text-decoration:none;overflow-wrap:anywhere}
+.news b{display:block;font-weight:500;line-height:1.4}
+.news small{display:block;margin-top:var(--space-1);color:var(--color-muted);font-size:var(--text-sm)}
+.news a svg{position:absolute;right:var(--space-1);top:var(--space-4);width:14px;height:14px;fill:none;stroke:var(--color-muted);stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;transition:transform var(--dur-state) var(--ease-out),stroke var(--dur-state) ease}
+.news em,.wire em{font-style:normal;color:var(--color-ink-2)}
+.news li{transition:background-color var(--dur-state) ease,box-shadow var(--dur-state) ease}
+.news li.at{background:var(--color-raised);box-shadow:-12px 0 var(--color-raised),12px 0 var(--color-raised)}
+/* the lead story beside the share price, with every story and filing on the day it came out */
+.wire{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:var(--space-8) var(--space-12);margin-top:var(--space-4);padding:var(--space-8);border-radius:var(--radius-box);background:var(--color-raised)}
+.wire a{display:block;color:inherit;text-decoration:none}
+.wire a b{display:block;font:500 clamp(1.5rem,1rem + 1.9vw,2.5rem)/1.15 var(--serif);text-wrap:balance;overflow-wrap:anywhere}
+.wire a small{display:block;margin-top:var(--space-4);font-size:var(--text-sm);color:var(--color-muted)}
+.wire a svg{display:none}
+.wire figure{margin:0;min-width:0}
+.wire figcaption{min-height:3.1em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:var(--text-sm);color:var(--color-ink-2)}
+.wire figcaption b{color:var(--color-ink);font-weight:500}
+.wire .chart{margin-top:var(--space-2)}
+#tape .price{fill:none;stroke:var(--color-accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#tape .under{fill:var(--color-accent);opacity:.12}
+#tape .drop{stroke:var(--color-field)}
+#tape .mark{cursor:pointer;transform-box:fill-box;transform-origin:center;transition:transform var(--dur-state) var(--ease-out),opacity var(--dur-state) ease}
+#tape .mark rect{fill:var(--color-ink);stroke:var(--color-raised);stroke-width:3}
+#tape .mark.sec rect{fill:var(--color-warm)}
+#tape .mark text{fill:var(--color-paper);font-size:12px;font-weight:600}
+#tape.focus .mark:not(.at){opacity:.35}
+#tape .mark.at{transform:scale(1.2)}
+.legend{display:flex;gap:var(--space-5);margin-top:var(--space-3);font-size:var(--text-xs);color:var(--color-muted)}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;margin-right:var(--space-2);border-radius:2px;background:var(--color-ink)}
+.legend span+span::before{background:var(--color-warm)}
+.fold+.more+.hint{margin-top:var(--space-3)}
+.fold{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows 260ms var(--ease-out),visibility 260ms}
+.fold>div{min-height:0;overflow:hidden}.fold .news{margin-top:0}
+.fold.open{grid-template-rows:1fr;visibility:visible}
+.more{margin-top:var(--space-4)}
+/* a term with a short explanation */
+.term{padding:var(--space-1) 0;border:0;background:none;color:inherit;font:inherit;text-align:inherit;cursor:help;text-decoration:underline dotted var(--color-field);text-underline-offset:.3em}
+.tip{position:fixed;left:0;top:0;z-index:30;width:max-content;max-width:min(280px,calc(100vw - 2rem));padding:var(--space-3) var(--space-4);border:1px solid var(--color-rule-2);border-radius:var(--radius-control);background:var(--color-well);color:var(--color-ink);font-size:var(--text-sm);line-height:1.45;box-shadow:0 10px 30px var(--color-shadow);pointer-events:none;opacity:0;visibility:hidden;transform:scale(.97);transition:opacity 125ms var(--ease-out),transform 125ms var(--ease-out),visibility 125ms}
+.tip.open{opacity:1;visibility:visible;transform:none}
+.tip.now{transition-duration:0ms}
+.toast{position:fixed;left:50%;bottom:var(--space-5);z-index:25;display:flex;align-items:flex-start;gap:var(--space-3);width:max-content;max-width:min(440px,calc(100vw - 2rem));padding:var(--space-3) var(--space-2) var(--space-3) var(--space-4);border:1px solid var(--color-rule-2);border-radius:var(--radius-box);background:var(--color-raised);font-size:var(--text-sm);box-shadow:0 12px 36px var(--color-shadow);touch-action:none;opacity:0;visibility:hidden;transform:translate(-50%,calc(100% + var(--space-5)));transition:transform 400ms ease,opacity 400ms ease,visibility 400ms}
+.toast.open{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.toast.held{transition:none}
+.toast p{padding-block:var(--space-1)}
+.toast button{flex:none;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:var(--radius-control);background:none;color:var(--color-muted);cursor:pointer;transition:transform var(--dur-press) var(--ease-out)}
+/* figures arrive digit by digit and are never shown at a wrong value */
+.digit{display:inline-block;animation:digit 420ms var(--ease-out) backwards;animation-delay:calc(var(--i)*28ms)}
+@keyframes digit{from{opacity:0;transform:translateY(.35em) scale(.97);filter:blur(4px)}}
 
 /* charts are drawn at their real pixel width, so labels never shrink */
 .chart{display:block;width:100%;margin-top:var(--space-4);font-size:13px;overflow:visible}
@@ -192,14 +298,22 @@ h3{font-size:var(--text-lg);line-height:1.35;letter-spacing:-.01em}
 #fin :is(th,td){transition:background-color var(--dur-state) ease}
 #fin .at{background:var(--color-raised);color:var(--color-ink)}
 /* drag a bar to set that year's growth */
-.live{margin-top:var(--space-8)}
+.live{margin-top:var(--space-8);padding:var(--space-8);border-radius:var(--radius-panel);background:oklch(39% .15 268);--color-accent:oklch(97% .012 268);--color-accent-deep:oklch(62% .11 268);--color-ink-2:oklch(91% .035 268);--color-muted:oklch(84% .05 268);--color-field:oklch(70% .09 268);--color-rule:oklch(52% .12 268)}
+.live .chart{margin-top:0}
+.live .chart .col{fill:oklch(66% .1 268)}
+.mix{margin-top:var(--space-6);padding-top:var(--space-5);border-top:1px solid var(--color-rule)}
+.mix .chart{margin-top:var(--space-4)}
+.mix rect{transition:transform 420ms var(--ease-out)}
+.mix ul{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-6);margin:var(--space-4) 0 0;padding:0;list-style:none;font-size:var(--text-sm);color:var(--color-ink-2)}
+.mix li::before{content:"";display:inline-block;width:10px;height:10px;margin-right:var(--space-2);border-radius:2px;background:var(--c)}
+.mix li b{margin-left:var(--space-1);font-weight:500;color:var(--color-ink)}
 .live .hint{margin-top:var(--space-4);font-size:var(--text-base);color:var(--color-ink-2)}
 #flow{margin-bottom:var(--space-5)}
 #live{user-select:none;-webkit-user-select:none}
 #live .b{transition:transform 420ms var(--ease-out)}
 #live .t{transition:transform 420ms var(--ease-out)}
 #live.held :is(.b,.t){transition:none}
-#live .col.mine{fill:url(#lastFill)}
+#live .col.mine{fill:var(--color-accent)}
 #live .col.ghost{fill:var(--color-accent-deep);opacity:.6}
 #live .grip{fill:var(--color-ink)}
 #live .hit{cursor:ns-resize;touch-action:none}
@@ -210,6 +324,7 @@ h3{font-size:var(--text-lg);line-height:1.35;letter-spacing:-.01em}
 .key span+span::before{background:var(--color-warm)}
 .chart .axis{stroke:var(--color-rule-2)}
 .chart .today{stroke:var(--color-warm);stroke-width:2.5}
+#bars text{paint-order:stroke;stroke:var(--color-panel);stroke-width:6px;stroke-linejoin:round}
 #bars .now[text-anchor=middle]{fill:var(--color-warm)}
 
 /* tables */
@@ -226,8 +341,12 @@ tbody th{color:var(--color-ink-2)}
 #peerTable td:last-child{white-space:normal;text-wrap:balance}
 #peerTable thead th:last-child{white-space:normal}
 .no{color:var(--color-muted)}
-#detail{margin-top:var(--space-2)}
-#detail th,#detail td{padding-block:var(--space-2)}
+/* six figures as tiles */
+#detail{display:block;margin-top:var(--space-4)}
+#detail tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3)}
+#detail tr{display:flex;flex-direction:column-reverse;justify-content:flex-end;padding:var(--space-4);border-radius:var(--radius-box);background:var(--color-raised)}
+#detail :is(th,td){padding:0;border:0;text-align:left;white-space:normal}
+#detail td{font:500 1.75rem/1.2 var(--serif);color:var(--color-ink)}
 
 /* the forecast sheet */
 #inputs{margin-top:var(--space-6)}
@@ -253,6 +372,7 @@ input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:non
 .group-field input{flex:1;min-width:0;height:100%;padding:0 var(--space-3);border:0;background:none;color:var(--color-accent);appearance:textfield;-moz-appearance:textfield}
 .group-field input:focus-visible{outline:0}
 .group-field:has(:focus-visible){outline:2px solid var(--color-accent);outline-offset:-2px}
+#calcBtn{background:var(--page);border-color:var(--page)}
 #multHint{margin-top:var(--space-4)}
 .starter{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4) var(--space-8);margin-top:var(--space-8);padding:var(--space-5);border:1px solid var(--color-rule-2);border-radius:var(--radius-control);background:var(--color-raised)}
 .starter p{margin-top:var(--space-1);max-width:64ch;font-size:var(--text-sm);color:var(--color-ink-2)}
@@ -260,7 +380,6 @@ input::-webkit-inner-spin-button,input::-webkit-outer-spin-button{appearance:non
 td input[data-copied]{color:var(--color-warm)}
 
 /* the answer */
-#result{padding-block:var(--space-12)}
 .answer{--color-ink:var(--color-panel-text);--color-ink-2:var(--color-panel-ink);color:var(--color-ink);--color-warm:var(--color-panel-mark);padding:var(--space-12);border-radius:var(--radius-panel);background:var(--color-panel);--color-accent:var(--color-ink);--color-accent-deep:var(--color-panel-rule);--color-field:var(--color-panel-ink);--color-muted:var(--color-panel-ink);--color-rule-2:var(--color-panel-rule);--color-ok:var(--color-ink);--color-bad:var(--color-panel-bad);display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--space-16);align-items:center}
 .answer h2{font-family:var(--font);font-size:var(--text-lg);letter-spacing:-.01em;color:var(--color-ink-2)}
 .num{margin-block:var(--space-6) var(--space-5);color:var(--color-accent);font-size:clamp(4.25rem,9.5vw,7.5rem);font-weight:500;line-height:1;letter-spacing:-.04em}
@@ -269,6 +388,10 @@ td input[data-copied]{color:var(--color-warm)}
 
 /* excel */
 .btn svg{width:18px;height:18px;margin-right:var(--space-2);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btn .got{opacity:0;stroke-dasharray:1;stroke-dashoffset:1}
+.btn :is(.get,.got){transition:opacity var(--dur-state) ease}
+.btn.done .get{opacity:0}
+.btn.done .got{opacity:1;stroke-dashoffset:0;transition:opacity 60ms ease,stroke-dashoffset 280ms var(--ease-out) 80ms}
 .btn.onpanel{border-color:var(--color-panel-text);background:var(--color-panel-text);color:var(--color-panel)}
 .onpanel~.msg,.xlbar .msg{color:var(--color-panel-text)}
 .xlbar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4) var(--space-8);margin-top:var(--space-2);padding-block:var(--space-6) var(--space-2);border-top:1px solid var(--color-rule)}
@@ -282,7 +405,7 @@ td input[data-copied]{color:var(--color-warm)}
 .xlhero>div:first-child ul{margin:var(--space-5) 0 var(--space-8);padding:0;list-style:none}
 .xlhero>div:first-child li{padding-block:var(--space-2);border-bottom:1px solid var(--color-panel-rule)}
 #excelBtn{height:56px;font-size:var(--text-lg)}
-.xlhero .mini{margin-right:calc(var(--space-24) * -1);width:auto;color:var(--color-ink);box-shadow:0 18px 48px var(--color-shadow)}
+.xlhero .mini{will-change:transform;margin-right:calc(var(--space-24) * -1);width:auto;color:var(--color-ink);box-shadow:0 18px 48px var(--color-shadow)}
 .fx{display:flex;gap:var(--space-4);padding:var(--space-3);border-bottom:1px solid var(--color-rule);font-size:var(--text-sm);color:var(--color-ink-2)}
 .fx b{font-weight:500;color:var(--color-ink)}.fx i{color:var(--color-muted)}
 .tpl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:var(--space-8) var(--space-12);align-items:center;margin-top:var(--space-5);padding:var(--space-8) var(--space-12);border-radius:var(--radius-panel);background:var(--color-raised)}
@@ -319,7 +442,7 @@ td input[data-copied]{color:var(--color-warm)}
 .up-top svg{width:20px;height:20px;fill:none;stroke:var(--color-ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-size:var(--text-sm);color:var(--color-muted)}
 
-@media (pointer:coarse){.try button{min-height:44px}.btn.quiet{height:44px}}
+@media (pointer:coarse){.clear,.toast button{width:44px;height:44px}.try button{min-height:44px}.btn.quiet{height:44px}}
 @media (max-width:860px){
  .wrap{padding-inline:var(--space-4)}
  section{padding-block:var(--space-12)}
@@ -328,6 +451,11 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
  .split,.answer,.xlhero,.tpl{grid-template-columns:minmax(0,1fr);gap:var(--space-10)}
  .xlhero,.tpl{padding:var(--space-8) var(--space-5)}
  .banner{padding:var(--space-6) var(--space-5) var(--space-2)}
+ .live{padding:var(--space-5) var(--space-4)}
+ .wire{grid-template-columns:minmax(0,1fr);padding:var(--space-5) var(--space-4)}
+ .picks{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .picks b{font-size:1.25rem}
+ .pager .btn{padding-inline:var(--space-4)}
  .answer{padding:var(--space-8) var(--space-5)}
  .fig .stage{width:100%;margin:0}
  .scroll{margin-right:calc(var(--space-4) * -1)}
@@ -335,6 +463,19 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
  #fin :first-child{width:148px}
  .scroll :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--color-paper);padding-right:var(--space-4)}
  .scroll :is(th,td):last-child{padding-right:var(--space-4)}
+}
+@media (max-width:860px){
+ #inputs,#inputs tbody{display:block}
+ #inputs thead{display:block;margin-inline:calc(var(--space-4) * -1);padding-inline:var(--space-4);border-bottom:1px solid var(--color-rule)}
+ #inputs tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-1)}
+ #inputs .spans,#inputs thead :is(th:first-child,.past),#inputs .past:not(.latest){display:none}
+ #inputs thead .fut,#inputs thead .fut:last-child{padding:var(--space-2) var(--space-2) var(--space-2) 0;border:0;font-size:var(--text-xs)}
+ #inputs tbody tr{padding-block:var(--space-2) var(--space-3);border-bottom:1px solid var(--color-rule)}
+ #inputs tbody :is(th,td,.box,.past){width:auto;padding:0;border:0}
+ #inputs tbody th{grid-column:1/4;white-space:normal;color:var(--color-ink)}
+ #inputs tbody .group th{grid-column:1/-1;padding-top:var(--space-6)}
+ #inputs .latest{grid-column:4/-1}
+ #inputs .latest::before{content:attr(data-year) " "}
 }
 @media (max-width:640px){
  .search{grid-template-columns:minmax(0,1fr)}
@@ -349,6 +490,7 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
  body:not(.loaded) .steps,.loaded .brand span{display:none}
  .steps{gap:0;margin-right:calc(var(--space-2) * -1)}
  .steps a{padding-inline:var(--space-2)}
+ .skel-banner{padding:var(--space-6) var(--space-5)}.skel-banner>div{grid-template-columns:repeat(2,minmax(0,1fr))}
  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
  .kpi:nth-child(odd){padding-left:0;border-left:0}
  .kpi:nth-child(n+3){border-top:1px solid var(--color-rule)}
@@ -361,20 +503,10 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
  .btn{width:100%}
  .search .btn{width:auto}
  /* each line becomes its name and last reported figure over five boxes, so nothing scrolls sideways */
- #inputs,#inputs tbody{display:block}
- #inputs thead{display:block;margin-inline:calc(var(--space-4) * -1);padding-inline:var(--space-4);border-bottom:1px solid var(--color-rule)}
- #inputs tr{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-1)}
- #inputs .spans,#inputs thead :is(th:first-child,.past),#inputs .past:not(.latest){display:none}
- #inputs thead .fut,#inputs thead .fut:last-child{padding:var(--space-2) var(--space-2) var(--space-2) 0;border:0;font-size:var(--text-xs)}
- #inputs tbody tr{padding-block:var(--space-2) var(--space-3);border-bottom:1px solid var(--color-rule)}
- #inputs tbody :is(th,td,.box,.past){width:auto;padding:0;border:0}
- #inputs tbody th{grid-column:1/4;white-space:normal;color:var(--color-ink)}
- #inputs tbody .group th{grid-column:1/-1;padding-top:var(--space-6)}
- #inputs .latest{grid-column:4/-1}
- #inputs .latest::before{content:attr(data-year) " "}
  td input{height:44px;padding-inline:var(--space-1) var(--space-2);font-size:var(--text-base)}
 }
-@media (prefers-reduced-motion:reduce){.w>span,.hero :is(.lede,.search,.try){animation:none}#live :is(.b,.t),.steps a::after{transition:none}.pause{display:none}html{scroll-behavior:auto}.btn,.try button{transition:background-color var(--dur-state) ease}.btn:active,.try button:active{transform:none}.spin{animation-duration:2.4s}}
+@media (prefers-reduced-motion:reduce){.full::details-content,.mix rect,#nextBtn svg{transition:none}#nextBtn:hover svg{transform:none}.picks button::after,.wire .mark{transition:none}.skel,.digit{animation:none}.fold,.news a svg{transition:none}.news a:hover svg,.clear:active,.toast button:active{transform:none}.tip{transform:none;transition:opacity 125ms ease,visibility 125ms}.toast{transform:translate(-50%,0);transition:opacity 200ms ease,visibility 200ms}.btn.done .got{transition:opacity 60ms ease}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}.w>span,.hero :is(.lede,.search,.try){animation:none}#live :is(.b,.t),.steps a::after{transition:none}.pause{display:none}html{scroll-behavior:auto}.btn,.try button{transition:background-color var(--dur-state) ease}.btn:active,.try button:active{transform:none}.spin{animation-duration:2.4s}}
+@media (max-width:360px){.steps a{padding-inline:6px;font-size:var(--text-xs)}.pager .btn{padding-inline:var(--space-3);font-size:var(--text-sm)}}
 </style>
 </head>
 <body>
@@ -390,14 +522,14 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
  <ol class="steps"><li><a href="#company"><b>1</b>Company</a></li><li><a href="#assume"><b>2</b>Assumptions</a></li><li><a href="#result"><b>3</b>Value</a></li><li><a href="#excel"><b>4</b>Excel</a></li></ol>
 </nav></header>
 
-<div class="stagewrap" id="top"><canvas id="fan" aria-hidden="true"></canvas>
+<div class="stagewrap" id="top">
 <div class="hero wrap">
  <div>
   <h1><span class="w"><span style="--i:0">What</span></span> <span class="w"><span style="--i:1">is</span></span> <span class="w"><span style="--i:2">a</span></span> <span class="w"><span style="--i:3">share</span></span> <span class="w"><span style="--i:4">worth</span></span> <span class="w"><span style="--i:5">to</span></span> <span class="w"><span style="--i:6">you?</span></span></h1>
   <p class="lede">Load a company’s filings, forecast its next five years, and get a price per share with the Excel model behind it.</p>
   <form id="loadForm" class="search" autocomplete="off">
-   <label><span>Ticker</span><input id="ticker" name="ticker" placeholder="NVDA" required spellcheck="false" autocapitalize="characters" maxlength="10"></label>
-   <label><span>Peers, optional</span><input id="peers" name="peers" placeholder="Picked for you" spellcheck="false" autocapitalize="characters"></label>
+   <label><span>Ticker</span><input id="ticker" aria-label="Ticker" name="ticker" placeholder="NVDA" required spellcheck="false" autocapitalize="characters" maxlength="10"><button type="button" class="clear" aria-label="Clear ticker"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></label>
+   <label><span>Peers, optional</span><input id="peers" aria-label="Peers, optional" name="peers" placeholder="Picked for you" spellcheck="false" autocapitalize="characters"><button type="button" class="clear" aria-label="Clear peers"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></label>
    <button class="btn" id="loadBtn" type="submit"><span class="spin" aria-hidden="true"></span>Load company</button>
   </form>
   <div class="try">Or try
@@ -419,6 +551,8 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
 <button type="button" class="pause" id="pause">Pause motion</button>
 </div>
 
+<div class="wrap skel" id="skeleton" aria-hidden="true" hidden><div class="skel-banner"><i></i><i></i><div><i></i><i></i><i></i><i></i></div></div><i></i><div class="skel-bars"><i></i><i></i><i></i><i></i><i></i></div></div>
+
 <main class="wrap" id="company" hidden>
 <section id="overview">
  <div class="banner"><canvas id="fan2" aria-hidden="true"></canvas>
@@ -427,18 +561,30 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
   <div class="quote"><small>Share price today</small><span id="priceNow"></span></div>
  </div>
  <div class="kpis" id="kpis"></div>
- <div class="xlbar"><div><h3>The Excel model is ready</h3><p>Download it now and forecast in Excel, or fill in your numbers below first.</p><p class="msg" id="xlTopMsg" role="status"></p></div>
-  <button type="button" class="btn onpanel" id="xlTop"><span class="spin" aria-hidden="true"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M5.5 9l4.500 4.500L14.500 9M4 17h12"/></svg>Download Excel</button></div>
+ <div class="xlbar"><div><h3>The Excel model is ready</h3><p>Download it now and forecast in Excel, or add your own numbers in Assumptions first.</p><p class="msg" id="xlTopMsg" role="status"></p></div>
+  <button type="button" class="btn onpanel" id="xlTop"><span class="spin" aria-hidden="true"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path class="get" d="M10 3v10M5.5 9l4.500 4.500L14.500 9M4 17h12"/><path class="got" pathLength="1" d="M4 10.5l4 4 8-9"/></svg>Download Excel</button></div>
  </div>
  <div id="warnings"></div>
  <div class="block">
-  <h3>Financials, $ millions</h3>
+  <h3>Financials by year</h3>
+  <div class="picks" id="metrics" role="group" aria-label="Figure to chart"></div>
   <svg class="chart" id="chart" role="img" aria-label="Revenue and operating margin by year"></svg>
-  <div class="scroll" tabindex="0" role="region" aria-label="Financials by year"><table id="fin"></table></div>
+  <details class="full"><summary class="btn quiet">Show every figure</summary><div class="scroll" tabindex="0" role="region" aria-label="Financials by year"><table id="fin"></table></div></details>
  </div>
  <div class="split">
   <div><h3>Peers</h3><p class="hint" id="peerNote" hidden></p><table id="peerTable"></table></div>
   <div><h3>Where the numbers come from</h3><ul class="sources" id="chips"></ul></div>
+ </div>
+ <div class="block" id="news">
+  <h3>In the news</h3>
+  <div class="wire">
+   <div id="lead"></div>
+   <figure id="tapeBox"><figcaption id="tapeNote"></figcaption><svg class="chart" id="tape" role="img"></svg><p class="legend"><span>News</span><span>SEC filing</span></p></figure>
+  </div>
+  <div class="split">
+   <div id="moreNews"><h3>More headlines</h3><ul class="news" id="stories"></ul><div class="fold" id="fold"><div><ul class="news" id="moreStories"></ul></div></div><button type="button" class="btn quiet more" id="moreBtn" aria-expanded="false" aria-controls="fold"></button></div>
+   <div id="secFilings"><h3>Filed with the SEC</h3><ul class="news" id="filings"></ul></div>
+  </div>
  </div>
 </section>
 
@@ -448,6 +594,7 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
  <div class="live">
   <svg class="chart" id="live" aria-hidden="true"></svg>
   <p class="hint" id="liveNote"></p>
+  <div class="mix"><h3>Where each $100 of sales goes</h3><div id="mix"></div></div>
  </div>
  <div class="starter">
   <div>
@@ -475,14 +622,14 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
    <h2>Your value per share</h2>
    <div class="num" id="price"></div>
    <p id="upside"></p>
-   <button type="button" class="btn onpanel" id="xlAnswer"><span class="spin" aria-hidden="true"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M5.5 9l4.500 4.500L14.500 9M4 17h12"/></svg>Download this in Excel</button>
+   <button type="button" class="btn onpanel" id="xlAnswer"><span class="spin" aria-hidden="true"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path class="get" d="M10 3v10M5.5 9l4.500 4.500L14.500 9M4 17h12"/><path class="got" pathLength="1" d="M4 10.5l4 4 8-9"/></svg>Download this in Excel</button>
    <p class="msg" id="xlAnswerMsg" role="status"></p>
   </div>
   <svg class="chart" id="bars" role="img" aria-label="Value by method compared with today’s price"></svg>
  </div>
  <div id="valueWarnings"></div>
  <div class="split">
-  <div><h3>Your projection, $ millions</h3><div class="key"><span>Revenue</span><span>Free cash flow</span></div><svg class="chart" id="flow" role="img" aria-label="Projected revenue, with free cash flow inside each bar"></svg><div class="scroll" tabindex="0" role="region" aria-label="Your projection by year"><table id="proj"></table></div></div>
+  <div><h3>Your projection</h3><div class="key"><span>Revenue</span><span>Free cash flow</span></div><svg class="chart" id="flow" role="img" aria-label="Projected revenue, with free cash flow inside each bar"></svg><details class="full"><summary class="btn quiet">Show every figure, $ millions</summary><div class="scroll" tabindex="0" role="region" aria-label="Your projection by year"><table id="proj"></table></div></details></div>
   <div><h3>Discount rate and terminal value</h3><table id="detail"></table></div>
  </div>
 </section>
@@ -491,9 +638,9 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
  <div class="xlhero" data-spotlight>
   <div>
    <h2 id="xlTitle">The full model, in Excel</h2>
-   <p>18 sheets and more than 1,000 live formulas. Change any assumption and the value updates itself.</p>
+   <p>18 sheets and more than 1,000 live formulas. Change any assumption and the value updates itself. A forecast is optional: boxes you leave empty stay blank in the file.</p>
    <ul><li>Your forecast, placed in the right cells</li><li>Financials, peers and the data check</li><li>Discount rate and sensitivity tables</li></ul>
-   <button type="button" class="btn onpanel" id="excelBtn"><span class="spin" aria-hidden="true"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v10M5.5 9l4.500 4.500L14.500 9M4 17h12"/></svg>Download the model</button>
+   <button type="button" class="btn onpanel" id="excelBtn"><span class="spin" aria-hidden="true"></span><svg viewBox="0 0 20 20" aria-hidden="true"><path class="get" d="M10 3v10M5.5 9l4.500 4.500L14.500 9M4 17h12"/><path class="got" pathLength="1" d="M4 10.5l4 4 8-9"/></svg>Download the model</button>
    <p class="msg" id="xlModelMsg" role="status"></p>
   </div>
   <div class="mini" aria-hidden="true"><p class="fx"><b>I7</b><i>fx</i>=H7*(1+I30)</p><table id="mini"></table><ul class="sheets"><li>Financials</li><li class="on">Revenue Build</li><li>WACC</li><li>Sensitivity</li></ul></div>
@@ -512,8 +659,15 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
   <div class="scroll" tabindex="0" role="region" aria-label="Cells filled in your template"><table id="tplTable"></table></div>
  </div>
 </section>
+<nav class="pager" aria-label="Previous and next page">
+ <button type="button" class="btn quiet" id="backBtn"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg><span></span></button>
+ <button type="button" class="btn" id="nextBtn"><span></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4l6 6-6 6"/></svg></button>
+</nav>
 </main>
 <a class="up-top" href="#top" aria-label="Back to top"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg></a>
+<div class="toast" id="toast"><p id="toastText"></p><button type="button" id="toastClose" aria-label="Dismiss"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
+<p class="sr" id="announce" role="status"></p>
+<div class="tip" id="tip" role="tooltip"></div>
 <footer><div class="wrap">For education and research, not investment advice. Check key figures against the company’s 10-K.</div></footer>
 
 <!-- The line drawing at the top. Drawing engine: Hairline by Lucas Marques, MIT License, github.com/lucasmarkes/hairline -->
@@ -1283,7 +1437,6 @@ function mount({ stage, svg, read }, value) {
     const rate = over === null ? idle : clamp((150 - over) / 110, -1, 1) * reach;
     for (const c of cols) if (c.yours) c.sp.t = FILED[5] * (1 + rate) ** c.k;
     const pct = Math.round(rate * 100);
-    window.heroRate = rate;
     read.textContent = (pct > 0 ? "+" : pct < 0 ? "−" : "") + Math.abs(pct) + "% a year";
     loop.wake();
   }
@@ -1318,14 +1471,14 @@ const GROUPS=[["Income statement",[["growth","Revenue growth"],["cogs","Cost of 
 const FIELDS=GROUPS.flatMap(g=>g[1]);
 const LABEL={revenue:"Revenue",operating_income:"Operating income",net_income:"Net income",d_and_a:"D&A",capex:"CapEx",price:"Share price",shares:"Shares outstanding",beta:"Beta",risk_free:"Risk-free rate",total_debt:"Total debt",cash:"Cash",...Object.fromEntries(FIELDS)};
 let data=null,valued=null,autoPeers=false;
-function el(tag,text,cls){const e=document.createElement(tag);if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e}
+function el(tag,text,cls){const e=document.createElement(tag);if(text instanceof Node)e.append(text);else if(text!==undefined&&text!==null)e.textContent=text;if(cls)e.className=cls;return e}
 function th(text,scope,cls){const e=el("th",text,cls);e.scope=scope;return e}
 function table(node,head,rows){node.replaceChildren();
  if(head.some(Boolean)){const h=el("tr");head.forEach(t=>h.append(t?th(t,"col"):el("td")));const t=el("thead");t.append(h);node.append(t)}
  const b=el("tbody");rows.forEach(r=>{const tr=el("tr");r.forEach((c,i)=>{if(!i)return tr.append(th(c,"row"));const td=el("td");td.append(c instanceof Node?c:String(c));tr.append(td)});b.append(tr)});node.append(b)}
 const money=v=>v==null?"n/a":(v<0?"−$":"$")+Math.abs(v).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const mm=v=>v==null?"n/a":Math.round(v/1e6).toLocaleString();
-const big=v=>v==null?"n/a":Math.abs(v)>=1e12?"$"+(v/1e12).toFixed(2)+"T":Math.abs(v)>=1e9?"$"+(v/1e9).toFixed(1)+"B":"$"+Math.round(v/1e6)+"M";
+const big=v=>v==null?"n/a":v<0?"−"+big(-v):Math.abs(v)>=1e12?"$"+(v/1e12).toFixed(2)+"T":Math.abs(v)>=1e9?"$"+(v/1e9).toFixed(1)+"B":"$"+Math.round(v/1e6)+"M";
 const short=v=>v>=1e10&&v<9.995e11?"$"+Math.round(v/1e9)+"B":big(v);
 const pct=v=>v==null?"n/a":(v*100).toFixed(1)+"%";
 const times=v=>v==null?"n/a":v.toFixed(1)+"x";
@@ -1337,50 +1490,91 @@ async function post(url,body){
  if(!res.ok){let m="The request failed. Try again.";try{m=(await res.json()).error}catch{}throw new Error(m)}
  return res}
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
-function countUp(node,to,fmt=money){if(reduced||to==null){node.textContent=fmt(to);return}const t0=performance.now();
- (function f(t){const k=Math.min(1,Math.max(0,(t-t0)/700));node.textContent=fmt(to*(1-(1-k)**3));if(k<1)requestAnimationFrame(f)})(t0)}
-const goTo=id=>setTimeout(()=>$(id).scrollIntoView({behavior:reduced?"auto":"smooth"}),60);
+/* Digits pop in one after another, then the plain text goes back so it is read and copied as one number. */
+function popIn(node,v,fmt=money){const s=fmt(v);clearTimeout(node.pop);if(reduced||v==null){node.textContent=s;return}
+ node.replaceChildren(...[...s].map((c,i)=>{const d=el("span",c,"digit");d.style.setProperty("--i",i);return d}));node.pop=setTimeout(()=>node.textContent=s,900)}
+function shake(node){if(!reduced)node.animate([0,-6,5,-4,2,0].map(x=>({transform:`translateX(${x}px)`})),{duration:300,easing:"ease-out"})}
+/* The old label blurs into the new one. */
+function swap(node,text){if(node.textContent===text)return;node.textContent=text;if(!reduced)node.animate([{opacity:.2,filter:"blur(3px)"},{opacity:1,filter:"blur(0)"}],{duration:180,easing:"ease-out"})}
 const EASE="cubic-bezier(.23,1,.32,1)";
 const NS="http://www.w3.org/2000/svg";
 function pen(svg,w,h){svg.replaceChildren();svg.setAttribute("viewBox",`0 0 ${w} ${h}`);svg.setAttribute("height",h);
  return (tag,attrs,text)=>{const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);if(text!=null)n.textContent=text;svg.append(n);return n}}
 
-/* steps: a link works once its section is on the page */
-const links=[...document.querySelectorAll(".steps a")];
-function steps(){links.forEach(a=>{const off=!!$(a.hash.slice(1)).closest("[hidden]");
- a.tabIndex=off?-1:0;if(off){a.setAttribute("aria-disabled","true");a.removeAttribute("aria-current")}else a.removeAttribute("aria-disabled")})}
-links.forEach(a=>a.addEventListener("click",e=>{if(a.hasAttribute("aria-disabled"))e.preventDefault()}));
-new MutationObserver(steps).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden"]});steps();
-const SPY=["overview","assume","result","excel"];
-const spy=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach((a,j)=>j===SPY.indexOf(e.target.id)?a.setAttribute("aria-current","true"):a.removeAttribute("aria-current"))}),{rootMargin:"-45% 0px -50% 0px"});
-SPY.forEach(id=>spy.observe($(id)));
+/* Once a company is loaded each step is a page of its own. Value opens after the first calculation. */
+const PAGES=["overview","assume","result","excel"],NAMES=["Company","Assumptions","Value","Excel"];
+const links=[...document.querySelectorAll(".steps a")];let page=0;
+const shut=i=>!!$(PAGES[i]).closest("[hidden]");
+function steps(){links.forEach((a,i)=>{const off=shut(i);a.tabIndex=off?-1:0;if(off){a.setAttribute("aria-disabled","true");a.removeAttribute("aria-current")}else a.removeAttribute("aria-disabled")});pager()}
+function pager(){const back=page===3&&shut(2)?1:page-1;const hide=(id,off)=>{if($(id).hidden!==off)$(id).hidden=off}; /* only on a change: the observer below watches hidden */
+ hide("backBtn",page===0);const skip=page===1&&shut(2);$("nextBtn").classList.toggle("quiet",skip); /* a forecast is optional */
+ $("backBtn").lastElementChild.textContent=NAMES[back]||"";$("backBtn").onclick=()=>openPage(back,true);
+ $("nextBtn").firstElementChild.textContent=["Next: Assumptions",skip?"Skip to Excel":"Next: Value","Next: Excel","New company"][page];
+ $("nextBtn").onclick=()=>page===3?(scrollTo({top:0,behavior:reduced?"auto":"smooth"}),$("ticker").focus({preventScroll:true}),$("ticker").select()):openPage(skip?3:page+1,true)}
+/* Pages come in from the side you are heading to, one block after another. */
+function openPage(i,byHand){
+ const ahead=i>=page,sec=$(PAGES[i]),row=document.querySelector(".steps").style;page=i;document.body.dataset.page=i;
+ row.setProperty("--enter",ahead?"left":"right");row.setProperty("--leave",ahead?"right":"left");
+ PAGES.forEach((id,j)=>$(id).classList.toggle("off",j!==i));
+ links.forEach((a,j)=>j===i?a.setAttribute("aria-current","true"):a.removeAttribute("aria-current"));
+ pager();scrollTo({top:0,behavior:"instant"});draw(true);
+ const h=sec.querySelector("h2");h.tabIndex=-1;h.focus({preventScroll:true});
+ if(byHand&&location.hash!=="#"+PAGES[i])history.pushState(null,"","#"+PAGES[i]);
+ if(!reduced)[...sec.children].forEach((c,k)=>c.animate([{opacity:0,transform:`translateX(${ahead?48:-48}px)`},{opacity:1,transform:"none"}],{duration:420,delay:Math.min(k,5)*55,easing:EASE,fill:"backwards"}))}
+/* Charts are drawn at their real width, so they wait until their page is open. */
+function draw(play){if(!data)return;
+ if(page===0){chart();tape();if(play){playWhenSeen($("chart"),()=>chart(true));playWhenSeen($("tape"),()=>tape(true))}}
+ if(page===1)buildLive(play);
+ if(page===2&&valued&&!shut(2)){football(valued,play);flow(valued);if(play)playWhenSeen($("flow"),()=>flow(valued,true))}
+ if(page===3)drawLive()}
+links.forEach((a,i)=>a.addEventListener("click",e=>{e.preventDefault();if(!a.hasAttribute("aria-disabled")&&i!==page)openPage(i,true)}));
+addEventListener("popstate",()=>{if(location.hash==="#top"||!data||$("company").hidden)return;const i=Math.max(0,PAGES.indexOf(location.hash.slice(1)));openPage(shut(i)?1:i)});
+new MutationObserver(steps).observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden"]});
 
 document.querySelectorAll(".try button").forEach(b=>b.onclick=()=>{$("ticker").value=b.dataset.t;$("peers").value=b.dataset.p;$("loadForm").requestSubmit()});
 
 let ticker=null;
-function loadingSteps(on){const li=[...$("loadSteps").children];clearInterval(ticker);$("loading").hidden=!on;heroFig.wave(on&&!reduced);if(!on)return;
+function loadingSteps(on){const li=[...$("loadSteps").children];clearInterval(ticker);$("loading").hidden=$("skeleton").hidden=!on;heroFig.wave(on&&!reduced);if(!on)return;
  let i=0;const mark=()=>li.forEach((l,j)=>l.classList.toggle("on",j===i));mark();
  ticker=setInterval(()=>{if(i<li.length-1){i++;mark()}},4500)}
 
 $("loadForm").onsubmit=async e=>{e.preventDefault();busy($("loadBtn"),true);$("company").hidden=true;$("result").hidden=true;say("status");loadingSteps(true);
- try{data=await (await post("/api/load",{ticker:$("ticker").value,peers:$("peers").value})).json();autoPeers=!/[^,;\s]/.test($("peers").value);loadingSteps(false);show()}
- catch(err){loadingSteps(false);document.body.classList.remove("loaded");say("status",/not found in SEC ticker list/.test(err.message)?"The SEC has no company under that ticker. Check the spelling, or try another U.S.-listed company.":err.message)}
+ try{data=await (await post("/api/load",{ticker:$("ticker").value,peers:$("peers").value})).json();autoPeers=!/[^,;\s]/.test($("peers").value);loadingSteps(false);
+  if(reduced||!document.startViewTransition||document.body.classList.contains("loaded"))show(); /* first load: the search box travels to the top */
+  else{const v=document.startViewTransition(show);v.ready.catch(()=>{});v.finished.catch(()=>{});await v.updateCallbackDone}}
+ catch(err){loadingSteps(false);document.body.classList.remove("loaded");say("status",/not found in SEC ticker list/.test(err.message)?"The SEC has no company under that ticker. Check the spelling, or try another U.S.-listed company.":err.message);shake($("loadForm"))}
  busy($("loadBtn"),false)};
+/* Clearing a search box: the old text dissolves. */
+document.querySelectorAll(".clear").forEach(b=>b.onclick=()=>{const i=b.parentNode.querySelector("input"),g=el("span",i.id==="ticker"?i.value.toUpperCase():i.value,"ghost-text");i.value="";i.focus();if(reduced)return;
+ g.setAttribute("aria-hidden","true");b.parentNode.append(g);g.animate([{opacity:1,filter:"blur(0)",transform:"none"},{opacity:0,filter:"blur(6px)",transform:"translateY(-6px)"}],{duration:220,easing:EASE}).onfinish=()=>g.remove()});
+
+/* A chart draws itself the first time it is on screen, not while it is still below the fold. */
+function playWhenSeen(node,play){node.watch?.disconnect();if(reduced)return;node.style.opacity=0;
+ node.watch=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){node.watch.disconnect();node.style.opacity="";play()}},{threshold:.15});node.watch.observe(node)}
+
+/* The figure in the chart, and the share of revenue drawn above it. */
+const METRICS=[["revenue","Revenue","Operating margin"],["operating_income","Operating income","Operating margin"],["net_income","Net income","Net margin"],["free_cash_flow","Free cash flow","Free cash flow margin"],["total_debt","Total debt"],["cash","Cash & investments"]];
+let metric=0;
+$("fin").closest("details").ontoggle=()=>$("fin").parentNode.scrollLeft=1e4; /* on a phone, start at the latest year */
+$("metrics").replaceChildren(...METRICS.map((m,i)=>{const b=el("button",m[1]);b.type="button";b.append(el("b"));b.setAttribute("aria-pressed",i===0);b.onclick=()=>pick(i,"morph");return b}));
+function pick(i,play){metric=i;[...$("metrics").children].forEach((b,j)=>b.setAttribute("aria-pressed",i===j));$("chart").watch?.disconnect();$("chart").style.opacity="";chart(play)}
 
 /* On a wide screen each bar stands over its own column of the table below. */
 function chart(play){
  const svg=$("chart"),W=svg.clientWidth;if(!W)return;
  const years=Object.keys(data.financials),wide=W>=720,H=wide?330:300,mk=pen(svg,W,H);
- const rev=years.map(y=>data.financials[y].revenue||0),mar=years.map(y=>{const f=data.financials[y];return f.revenue&&f.operating_income!=null?f.operating_income/f.revenue:null});
+ const [key,name,share]=METRICS[metric],vals=years.map(y=>data.financials[y][key]),rev=vals.map(v=>v||0);
+ const mar=years.map(y=>{const f=data.financials[y],top=f[share&&key==="revenue"?"operating_income":key];return share&&f.revenue&&top!=null?top/f.revenue:null});
  const L=wide?W*.2:0,cw=(W-L)/years.length,bw=Math.min(56,cw*.7),cx=i=>wide?L+(i+1)*cw-(i<years.length-1?12:0)-bw/2:cw*(i+.5);
- const T=wide?148:158,B=wide?H-12:H-28,MT=wide?28:46,MB=wide?92:98,max=Math.max(...rev)||1;
+ const T=share?(wide?148:158):wide?40:60,B=wide?H-12:H-28,MT=wide?28:46,MB=wide?92:98,max=Math.max(0,...rev),min=Math.min(0,...rev),span=max-min||1,floor=min<0?B-18:B,at=v=>T+(floor-T)*(max-v)/span,zero=at(0),was=svg.was||[];
+ svg.was=rev.map(v=>at(0)-at(v));svg.setAttribute("aria-label",`${name}${share?" and "+share.toLowerCase():""} by year`);
  const ms=mar.filter(m=>m!=null),lo=Math.min(0,...ms),hi=Math.max(.1,...ms)*1.12;
- mk("text",{x:0,y:wide?52:12},"Operating margin");
- mk("text",{x:0,y:wide?B-4:T-32},"Revenue");
- years.forEach((y,i)=>{const h=Math.max(1,(B-T)*rev[i]/max),last=i===years.length-1;
-  const bar=mk("rect",{x:cx(i)-bw/2,y:B-h,width:bw,height:h,rx:2,class:"col"+(last?" last":""),"data-i":i});
-  if(play&&!reduced){bar.style.transformOrigin=`0 ${B}px`;bar.animate([{transform:"scaleY(0)"},{transform:"none"}],{duration:600,delay:i*50,easing:EASE,fill:"backwards"})}
-  mk("text",{x:cx(i),y:B-h-8,"text-anchor":"middle",class:"val"+(last?" now":""),"data-i":i},big(rev[i]));
+ if(share)mk("text",{x:0,y:wide?52:12},share);
+ mk("text",{x:0,y:wide?B-4:T-32},name);
+ years.forEach((y,i)=>{const h=Math.max(1,Math.abs(at(rev[i])-zero)),up=rev[i]>=0,last=i===years.length-1;
+  const bar=mk("rect",{x:cx(i)-bw/2,y:up?zero-h:zero,width:bw,height:h,rx:2,class:"col"+(last?" last":"")+(up?"":" minus"),"data-i":i});
+  if(play&&!reduced){bar.style.transformOrigin=`0 ${zero}px`;bar.animate([{transform:`scaleY(${play==="morph"?Math.max(0,was[i]/(up?h:-h))||0:0})`},{transform:"none"}],{duration:play==="morph"?420:600,delay:play==="morph"?0:i*50,easing:EASE,fill:"backwards"})}
+  mk("text",{x:cx(i),y:up?zero-h-8:zero+h+14,"text-anchor":"middle",class:"val"+(last?" now":""),"data-i":i},big(vals[i]));
   mk("rect",{x:cx(i)-cw/2,y:0,width:cw,height:H,class:"hit","data-i":i});
   if(!wide)mk("text",{x:cx(i),y:H-8,"text-anchor":"middle",class:"dim"},"FY"+y.slice(-2))});
  const pts=mar.map((m,i)=>m==null?null:[cx(i),MT+(MB-MT)*(1-(m-lo)/(hi-lo)),m,i]).filter(Boolean);
@@ -1403,7 +1597,7 @@ $("chart").onpointerleave=$("fin").onpointerleave=()=>year(null);
 let live=null;
 const growthBoxes=()=>[...document.querySelectorAll("[data-key=growth]")];
 const compound=(base,g)=>g.map(x=>base*=1+(x??0));
-function buildLive(){
+function buildLive(grow){
  const svg=$("live"),W=svg.clientWidth;if(!W)return;
  const wide=W>=720,all=Object.keys(data.financials),filed=all.slice(wide?0:-3),H=wide?280:230,T=30,B=H-26,mk=pen(svg,W,H);
  const n=filed.length+5,cw=W/n,bw=Math.min(72,cw*.72),last=+all.at(-1),base=data.financials[last].revenue||0;
@@ -1413,17 +1607,32 @@ function buildLive(){
   let grip=null;if(k>=0){grip=mk("rect",{x:x-11,y:B+3,width:22,height:3,rx:1.5,class:"grip t"});grip.style.pointerEvents=t.style.pointerEvents=bar.style.pointerEvents="none";hit.onpointerdown=e=>dragBar(e,k,hit)}
   mk("text",{x,y:H-6,"text-anchor":"middle",class:k<0?"dim":"mine"},"FY"+String(k<0?filed[i]:last+k+1).slice(wide?0:-2));
   return {k,bar,t,grip,rev:k<0?data.financials[filed[i]].revenue||0:0}});
- live={svg,cols,base,T,B,wide,max:0};drawLive()}
+ live={svg,cols,T,B,wide,max:0};drawLive();
+ if(grow&&!reduced)cols.forEach((c,i)=>c.bar.animate([{transform:"scaleY(0)"},{transform:c.bar.style.transform}],{duration:600,delay:120+i*35,easing:EASE,fill:"backwards"}))}
 function drawLive(){
- if(!live||!data)return;const g=growthBoxes().map(b=>b.value===""?null:+b.value/100),f=compound(live.base,g),{cols,T,B}=live;
- if(!live.held)live.max=Math.max(...cols.filter(c=>c.k<0).map(c=>c.rev),...f)*1.45||1;
+ if(!data)return;const base=Object.values(data.financials).at(-1).revenue||0,g=growthBoxes().map(b=>b.value===""?null:+b.value/100),f=compound(base,g);
+ if(live){const {cols,T,B}=live;live.base=base;
+ if(!live.held)live.max=Math.max(...cols.filter(c=>c.k<0).map(c=>c.rev),...f)*1.3||1;
  cols.forEach(c=>{const v=c.k<0?c.rev:f[c.k],s=Math.min(1,Math.max(.004,v/live.max)),y=-(B-T)*s;
   c.bar.style.transform=`scaleY(${s})`;c.t.style.transform=`translateY(${y}px)`;c.t.textContent=c.k>=0&&g[c.k]==null?"":(live.wide?big:short)(v);
-  if(c.grip){c.grip.style.transform=`translateY(${y}px)`;c.bar.classList.toggle("ghost",g[c.k]==null)}});
+  if(c.grip){c.grip.style.transform=`translateY(${y}px)`;c.bar.classList.toggle("ghost",g[c.k]==null)}})}
  const h=k=>[...document.querySelectorAll(`[data-key="${k}"]`)].at(-1).value,cost=["cogs","sga","rnd","other"].map(h),y=+Object.keys(data.financials).at(-1);
- $("liveNote").textContent=g.some(x=>x==null)?"Drag a blue bar, or type in the boxes below.":`FY${y+5} revenue ${big(f[4])}, ${pct((f[4]/live.base)**.2-1)} a year`+(cost.includes("")?".":`, with an operating margin of ${pct(1-cost.reduce((a,v)=>a+ +v,0)/100)}.`);
+ $("liveNote").textContent=g.some(x=>x==null)?"Drag a future year’s bar, or type in the boxes below.":`FY${y+5} revenue ${big(f[4])}, ${pct((f[4]/base)**.2-1)} a year`+(cost.includes("")?".":`, with an operating margin of ${pct(1-cost.reduce((a,v)=>a+ +v,0)/100)}.`);
  const hg=Object.values(data.history.growth).at(-1); /* same columns and formula as the Revenue Build sheet */
- table($("mini"),["","H","I","J","K"],[["",...[0,1,2,3].map(i=>"FY"+(y+i))],["Growth",pct(hg),...g.slice(0,3).map(v=>el("span",v==null?"":pct(v),"typed"))],["Revenue",mm(live.base),...f.slice(0,3).map((v,i)=>g[i]==null?"":mm(v))]])}
+ table($("mini"),["","H","I","J","K"],[["",...[0,1,2,3].map(i=>"FY"+(y+i))],["Growth",pct(hg),...g.slice(0,3).map(v=>el("span",v==null?"":pct(v),"typed"))],["Revenue",mm(base),...f.slice(0,3).map((v,i)=>g[i]==null?"":mm(v))]]);mix(y)}
+/* What each $100 of sales pays for: the last filed year, then year five of your forecast. */
+const COSTS=[["cogs","Cost of revenue","oklch(60% .12 268)"],["sga","SG&A","oklch(70% .1 268)"],["rnd","R&D","oklch(79% .075 268)"],["other","Other costs","oklch(87% .045 268)"]];
+const dollars=v=>(v<0?"−$":"$")+Math.abs(v*100).toFixed(1);
+function mix(y){const W=$("mix").clientWidth;if(!W)return;
+ const filed=COSTS.map(([k])=>Object.values(data.history[k]).at(-1)??0),boxes=COSTS.map(([k])=>[...document.querySelectorAll(`[data-key="${k}"]`)].at(-1).value),mine=boxes.includes("")?null:boxes.map(v=>+v/100);
+ let svg=$("mix").querySelector("svg"),key=$("mix").querySelector("ul");
+ if(!svg||+svg.dataset.w!==W){svg=document.createElementNS(NS,"svg");svg.setAttribute("class","chart");svg.setAttribute("aria-hidden","true");svg.dataset.w=W;key=el("ul");$("mix").replaceChildren(svg,key);const mk=pen(svg,W,104);
+  svg.rows=[0,1].map(r=>{mk("text",{x:0,y:r*54+12});return[...COSTS.map(c=>c[2]),"var(--color-warm)"].map(c=>{const n=mk("rect",{x:0,y:r*54+20,width:1,height:26});n.style.fill=c;return n})})}
+ const names=svg.querySelectorAll("text");names[0].textContent=`FY${y}, as filed`;names[1].textContent=`FY${y+5}`+(mine?", your forecast":": fill in the cost boxes to see yours");
+ [filed,mine].forEach((v,r)=>{const cost=v?v.map(x=>Math.max(0,x)):[0,0,0,0],sum=cost.reduce((a,b)=>a+b,0),all=Math.max(1,sum);let x=0;
+  [...cost,v?Math.max(0,1-sum):0].forEach((s,i)=>{svg.rows[r][i].style.transform=`translateX(${x*W}px) scaleX(${s/all*W})`;x+=s/all})});
+ const left=v=>1-v.reduce((a,b)=>a+b,0);
+ key.replaceChildren(...[...COSTS.map((c,i)=>[c[1],c[2],filed[i],mine?.[i]]),["Operating profit","var(--color-warm)",left(filed),mine?left(mine):null]].map(([n,c,a,b])=>{const li=el("li",n);li.style.setProperty("--c",c);li.append(" ",el("b",dollars(a)+(b==null||dollars(a)===dollars(b)?"":" to "+dollars(b))));return li}))}
 function dragBar(e,k,hit){
  e.preventDefault();hit.setPointerCapture(e.pointerId);live.held=true;
  const boxes=growthBoxes(),box=live.svg.getBoundingClientRect(),empty=boxes.findIndex(b=>b.value===""),from=empty<0||empty>k?k:empty;
@@ -1451,26 +1660,96 @@ function source(s){const li=el("li",null,s.ok?"":"off"),svg=document.createEleme
  svg.setAttribute("viewBox","0 0 16 16");svg.setAttribute("role","img");svg.setAttribute("aria-label",s.ok?"Used":"Not used");
  p.setAttribute("d",ICON[s.ok?"on":"off"]);svg.append(p);li.append(svg,el("span",s.name),el("span",s.note));return li}
 
+const shortDay=(d,o={month:"short",day:"numeric"})=>new Date(d).toLocaleDateString("en-US",{...o,timeZone:"UTC"});
+function ago(d){const now=new Date(),n=Math.round((Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())-new Date(d))/864e5);
+ return n<1?"today":n===1?"yesterday":n<7?n+" days ago":shortDay(d,n>300?{month:"short",day:"numeric",year:"numeric"}:undefined)}
+/* How the shares closed on a trading day against the close before it. */
+function moved(d){const p=data.news.prices||[],i=p.findIndex(x=>x[0]===d);return i>0?p[i][1]/p[i-1][1]-1:null}
+const signed=v=>{const s=Math.abs(v*100).toFixed(1)+"%";return s==="0.0%"?s:(v<0?"−":"+")+s};
+function headline(n,tag){const box=el(tag==="lead"?"div":"li"),a=el("a"),m=moved(n.date),small=el("small",[n.publisher,ago(n.date)].filter(Boolean).join(", "));
+ a.href=n.url;a.target="_blank";a.rel="noopener noreferrer";const s=document.createElementNS(NS,"svg"),p=document.createElementNS(NS,"path");s.setAttribute("viewBox","0 0 16 16");s.setAttribute("role","img");s.setAttribute("aria-label","Opens in a new tab");p.setAttribute("d","M5 11l6.500-6.500M6 4.500h5.500V10");s.append(p);
+ if(m!=null)small.append(". ",el("em","Shares "+signed(m)+" that day"));
+ a.append(el("b",n.title),small,s);box.append(a);box.dataset.day=n.date;
+ a.onpointerenter=a.onfocus=()=>onDay(slot(n.date));a.onpointerleave=a.onblur=()=>onDay(null);return box}
+
+/* The share price, marked on the days with news or a filing. A weekend story sits on the last trading day before it. */
+function slot(d){const p=data.news.prices||[];if(!p.length||d<p[0][0])return null;let i=p.length-1;while(p[i][0]>d)i--;return i}
+function tape(play){const svg=$("tape"),p=data.news.prices||[],W=svg.clientWidth;$("tapeBox").hidden=p.length<2;if(!W||p.length<2)return;
+ const H=190,T=44,B=H-26,mk=pen(svg,W,H),v=p.map(x=>x[1]),lo=Math.min(...v),hi=Math.max(...v),x=i=>12+(W-24)*i/(p.length-1),y=c=>B-(B-T)*(c-lo)/(hi-lo||1),pts=p.map((d,i)=>x(i)+","+y(d[1]));
+ const fill=mk("polygon",{points:[x(0)+","+(B+8),...pts,x(p.length-1)+","+(B+8)].join(" "),class:"under"}),line=mk("polyline",{points:pts.join(" "),class:"price",pathLength:1});
+ mk("text",{x:0,y:H-4,class:"dim"},shortDay(p[0][0]));mk("text",{x:W,y:H-4,"text-anchor":"end",class:"dim"},shortDay(p.at(-1)[0]));
+ const marks=[],boxes=[]; /* days too close to tell apart share a mark; a filing beside news sits above it */
+ for(const [k,list] of [["",data.news.stories],["sec",data.news.filings]]){const groups=[];
+  for(const [i,n] of list.map(n=>[slot(n.date),n]).filter(g=>g[0]!=null).sort((a,b)=>b[0]-a[0])){const g=groups.at(-1);g&&x(g.at)-x(i)<24?(g.days.add(i),g.n++):groups.push({at:i,days:new Set([i]),n:1})}
+  for(const g of groups){const px=x(g.at),cx=Math.min(W-11,Math.max(11,px));let cy=y(v[g.at])-18;while(boxes.some(b=>Math.abs(b[0]-cx)<22&&Math.abs(b[1]-cy)<22))cy-=4;boxes.push([cx,cy]);
+   mk("line",{x1:px,x2:px,y1:cy,y2:y(v[g.at]),class:"drop"});const m=mk("g",{class:"mark"+(k?" sec":""),"data-i":[...g.days].join(" ")});
+   m.append(mk("rect",{x:cx-10,y:cy-10,width:20,height:20,rx:5}),mk("text",{x:cx,y:cy+4,"text-anchor":"middle"},g.n>1?g.n:""));marks.push(m)}}
+ svg.setAttribute("aria-label",`Share price over the past three months, ${signed(v.at(-1)/v[0]-1)}, marked where there was news or a filing`);
+ onDay(null);
+ if(play&&!reduced){line.animate([{strokeDasharray:"1 1",strokeDashoffset:1},{strokeDasharray:"1 1",strokeDashoffset:0}],{duration:900,easing:"cubic-bezier(.77,0,.175,1)",fill:"backwards"});fill.animate([{opacity:0},{opacity:.12}],{duration:500,delay:700,fill:"backwards"});
+  marks.sort((a,b)=>parseInt(a.dataset.i)-parseInt(b.dataset.i)).forEach((g,k)=>g.animate([{opacity:0,transform:"translateY(-10px)"},{opacity:1,transform:"none"}],{duration:300,delay:500+k*70,easing:EASE,fill:"backwards"}))}}
+/* Point at a mark or a headline and both light up, with what the shares did. */
+function onDay(pick){const p=data.news.prices||[],days=pick==null?[]:String(pick).split(" ").map(Number),on=days.length>0,has=d=>days.includes(d);
+ $("tape").classList.toggle("focus",on);$("tape").querySelectorAll(".mark").forEach(g=>g.classList.toggle("at",g.dataset.i.split(" ").some(d=>has(+d))));
+ $("news").querySelectorAll("[data-day]").forEach(n=>n.classList.toggle("at",on&&has(slot(n.dataset.day))));if(p.length<2)return;
+ if(!on)return $("tapeNote").replaceChildren(el("b",data.ticker+" shares "+signed(p.at(-1)[1]/p[0][1]-1))," over three months. Point at or tap a mark to see what happened.");
+ const all=[...data.news.stories,...data.news.filings].filter(n=>has(slot(n.date))),dates=all.map(n=>n.date).sort(),a=dates[0],b=dates.at(-1),m=a===b?moved(a):null;
+ $("tapeNote").replaceChildren(el("b",shortDay(a)+(a===b?"":" to "+shortDay(b))+(m==null?"":", shares "+signed(m))+"."),` ${all[0].title}${all.length>1?` (and ${all.length-1} more)`:""}`)}
+$("tape").onpointerover=$("tape").onclick=e=>{const g=e.target.closest(".mark");onDay(g?g.dataset.i:null)};
+$("tape").onpointerleave=e=>{if(e.pointerType==="mouse")onDay(null)};
+
+function fold(open){$("fold").classList.toggle("open",open);$("moreBtn").setAttribute("aria-expanded",open);const n=$("moreStories").children.length;swap($("moreBtn"),open?"Show fewer":`Show ${n} more`)}
+$("moreBtn").onclick=()=>fold(!$("fold").classList.contains("open"));
+
+/* Terms with a tooltip. The first waits a moment; moving on to the next shows it at once. */
+const TERMS={"WACC":"The return lenders and shareholders expect, blended. Future cash flows are discounted at this rate.",
+ "Beta":"How strongly the company is assumed to move with the stock market, based on its peers. At 1 it moves in step; above 1 it swings more.",
+ "Peer beta":"How strongly the shares tend to move with the stock market. At 1 they move in step; above 1 they swing more.",
+ "Cost of equity":"The yearly return shareholders expect: the risk-free rate, plus beta times the extra return of the stock market.",
+ "After-tax cost of debt":"The interest rate on the company’s debt, less the tax that interest saves.",
+ "Exit multiple":"What the business is assumed to be worth after year five, as a multiple of its EBITDA.",
+ "Perpetuity growth":"How fast cash flow is assumed to grow every year after your five-year forecast.",
+ "EV/EBITDA":"The price of the whole business (its shares and debt, less its cash), divided by a year of earnings before interest, tax, depreciation and amortization."};
+let tipTimer=0,tipClosed=-1e9;const tip=$("tip");
+const tipOff=()=>document.querySelectorAll(".term[aria-describedby]").forEach(t=>t.removeAttribute("aria-describedby"));
+function tipOpen(b){clearTimeout(tipTimer);tipTimer=0;tip.classList.toggle("now",performance.now()-tipClosed<400);tipOff();tip.textContent=TERMS[b.dataset.term];b.setAttribute("aria-describedby","tip");
+ const r=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,x=Math.max(16,Math.min(document.documentElement.clientWidth-w-16,r.left)),above=r.top-h-8>64;
+ tip.style.left=x+"px";tip.style.top=(above?r.top-h-8:r.bottom+8)+"px";tip.style.transformOrigin=`${r.left+r.width/2-x}px ${above?"100%":"0"}`;tip.classList.add("open")}
+function tipShut(){clearTimeout(tipTimer);tipTimer=0;if(!tip.classList.contains("open"))return;tipClosed=performance.now();tip.classList.remove("open","now");tipOff()}
+function term(name,key=name){const b=el("button",name,"term");b.type="button";b.dataset.term=key;
+ b.onpointermove=e=>{if(e.pointerType!=="mouse"||b.shut||tipTimer||tip.classList.contains("open"))return;tipTimer=setTimeout(()=>tipOpen(b),performance.now()-tipClosed<400?0:300)};
+ b.onpointerleave=e=>{b.shut=false;if(e.pointerType==="mouse")tipShut()};b.onfocus=()=>{if(b.matches(":focus-visible"))tipOpen(b)};b.onblur=tipShut;b.onclick=()=>tipOpen(b);return b}
+addEventListener("keydown",e=>{if(e.key==="Escape"){const t=document.querySelector(".term:hover");if(t)t.shut=true;tipShut()}});
+/* scrolling closes it, except when the keyboard brought the term into view */
+addEventListener("scroll",()=>{const t=document.activeElement;if(tip.classList.contains("open")&&t.matches(".term:focus-visible"))tipOpen(t);else tipShut()},{passive:true,capture:true});
+addEventListener("pointerdown",e=>{if(!e.target.closest(".term"))tipShut()});
+
+function meter(v){if(v==null)return "n/a";const s=el("span",times(v),"meter"),bar=el("i");bar.style.setProperty("--v",Math.max(0,v)/Math.max(...data.peers.map(p=>p.ev_ebitda||0),1));s.append(bar);return s}
+
 function show(){
- valued=null;$("company").hidden=false;$("tplResult").hidden=true;say("xlError");document.body.classList.add("loaded");
- $("name").textContent=data.name;$("tick").textContent=data.ticker;countUp($("priceNow"),data.price);
+ valued=null;$("result").hidden=true;$("company").hidden=false;$("tplResult").hidden=true;say("xlError");document.body.classList.add("loaded");
+ $("name").textContent=data.name;$("tick").textContent=data.ticker;popIn($("priceNow"),data.price);
  $("srcLine").textContent="Statements from "+data.source.split(":")[0].split(" (")[0].replace(" XBRL companyfacts","");
  const years=Object.keys(data.financials),l=data.financials[years.at(-1)],p=data.financials[years.at(-2)]||{};
  const g=p.revenue?l.revenue/p.revenue-1:null,m=l.revenue?l.operating_income/l.revenue:null,fm=l.revenue&&l.free_cash_flow!=null?l.free_cash_flow/l.revenue:null;
  const kp=[["Revenue, FY"+years.at(-1),l.revenue,"",big],["Revenue growth",g,g==null?"":g>=0?"up":"down"],["Operating margin",m,""],["Free cash flow margin",fm,""]];
- $("kpis").replaceChildren(...kp.map(([a,b,c,f=pct])=>{const d=el("div",null,"kpi"),n=el("strong","",c);countUp(n,b,f);d.append(el("span",a),n);return d}));
+ $("kpis").replaceChildren(...kp.map(([a,b,c,f=pct])=>{const d=el("div",null,"kpi"),n=el("strong","",c);popIn(n,b,f);d.append(el("span",a),n);return d}));
  $("chips").replaceChildren(...data.sources.map(source));
- notes($("warnings"),data.warnings);chart(true);
- table($("fin"),["",...years.map(y=>"FY"+y)],[["Revenue","revenue"],["Operating income","operating_income"],["Net income","net_income"],["Free cash flow","free_cash_flow"],["Total debt","total_debt"],["Cash & investments","cash"]]
-  .map(([n,k])=>[n,...years.map(y=>mm(data.financials[y][k]))]));
- $("fin").parentNode.scrollLeft=1e4; /* on a phone, start at the latest year */
- table($("peerTable"),["Ticker","Beta","EV/EBITDA","In discount rate"],data.peers.map(p=>[p.ticker,p.beta==null?"n/a":p.beta.toFixed(2),times(p.ev_ebitda),el("span",p.used?"Yes":"No, "+p.reason,p.used?"yes":"no")]));
+ const [first,...rest]=data.news.stories,all=rest.map(n=>headline(n));
+ $("lead").replaceChildren(first?headline(first,"lead"):el("p",data.news.ok?"No recent headlines name this company.":"Headlines could not be loaded. Load the company again to retry.","hint"));
+ $("stories").replaceChildren(...all.slice(0,4));$("moreStories").replaceChildren(...all.slice(4));$("moreBtn").hidden=all.length<5;fold(false);$("moreNews").hidden=!all.length;
+ $("filings").replaceChildren(...data.news.filings.map(n=>headline(n)));$("secFilings").hidden=!data.news.filings.length;
+ [...$("metrics").children].forEach((b,i)=>b.lastChild.textContent=big(Object.values(data.financials).at(-1)[METRICS[i][0]]));
+ notes($("warnings"),data.warnings);live=null;$("chart").was=null;$("mix").replaceChildren();document.querySelectorAll(".full").forEach(d=>d.open=false);
+ table($("fin"),["",...years.map(y=>"FY"+y)],[...METRICS]
+  .map(([k,n])=>[n,...years.map(y=>mm(data.financials[y][k]))]));
+ table($("peerTable"),["Ticker",term("Beta","Peer beta"),term("EV/EBITDA"),"In discount rate"],data.peers.map(p=>[p.ticker,p.beta==null?"n/a":p.beta.toFixed(2),meter(p.ev_ebitda),el("span",p.used?"Yes":"No, "+p.reason,p.used?"yes":"no")]));
  sheet();
  $("mult").value="";$("pgr").value="";say("formError");
  $("multHint").textContent=`Leave these empty to use the peer median multiple (${times(data.exit_multiple)}) and 2.5% growth. The peer median is capped so it never implies more than 3% growth forever. Today’s risk-free rate is ${pct(data.risk_free)}.`;
  $("peerNote").hidden=!autoPeers;$("peerNote").textContent=data.peers.length?"You left peers empty, so these were picked for you: similar companies, closest in size. To use your own, type them at the top and load again.":"No similar companies were found. Type peers at the top and load again.";
  $("xlTitle").textContent=`The full ${data.ticker} model, in Excel`;say("xlTopMsg");say("xlAnswerMsg");
- openBanner();goTo("company")}
+ openBanner();metric=0;[...$("metrics").children].forEach((b,j)=>b.setAttribute("aria-pressed",!j));page=0;openPage(0);if(PAGES.includes(location.hash.slice(1)))history.replaceState(null,"","#overview")}
 
 function sheet(){
  const past=Object.keys(data.history.growth).slice(-3),next=+past.at(-1),t=$("inputs"),head=el("thead"),body=el("tbody");
@@ -1484,12 +1763,12 @@ function sheet(){
     inp.dataset.key=key;inp.setAttribute("aria-label",`${label}, FY${next+1+i}, percent`);const td=el("td",null,"box");td.append(inp);tr.append(td);return inp});
    boxes[0].onchange=()=>boxes.slice(1).forEach(b=>{if(b.value==="")b.value=boxes[0].value});
    body.append(tr)}}
- t.replaceChildren(head,body);copyState();buildLive()}
+ t.replaceChildren(head,body);copyState()}
 
 /* Last year's figures as a starting point. Filled boxes stay orange until you change them, and one press takes them back out. */
 const copied=()=>document.querySelectorAll("#inputs [data-copied]");
 function copyState(skipped=[]){const fy="FY"+Object.keys(data.history.growth).at(-1),n=copied().length;
- $("copyBtn").textContent=n?"Undo":`Fill in ${fy} figures`;
+ swap($("copyBtn"),n?"Undo":`Fill in ${fy} figures`);
  $("copyNote").textContent=n?`Boxes in orange hold ${fy} figures. Change any you like, then set revenue growth yourself.`+(skipped.length?` Also set ${skipped.join(", ")}: the ${fy} figure is outside the -100% to 500% these boxes allow.`:"")
   :`Fills the empty boxes with what ${data.name} reported in ${fy}, repeated for all five years. Revenue growth is left for you.`}
 $("copyBtn").onclick=()=>{const skipped=[],old=copied();
@@ -1524,28 +1803,45 @@ function football(v,play){
 
 $("valueForm").oninput=e=>{if("copied" in e.target.dataset){delete e.target.dataset.copied;if(!copied().length)copyState()}$("result").hidden=true;drawLive()};
 $("valueForm").onchange=drawLive;
+/* A press on Calculate with a box empty or out of range: the browser names the first one, and it shakes. */
+let shook=0;$("valueForm").addEventListener("invalid",e=>{const t=performance.now();if(t-shook>250)shake(e.target);shook=t},true);
 $("valueForm").onsubmit=async e=>{e.preventDefault();say("formError");busy($("calcBtn"),true);
- try{const v=valued=await (await post("/api/value",payload())).json();
-  $("result").hidden=false;countUp($("price"),v.price_blended);
+ const id=data.id;try{const v=await (await post("/api/value",payload())).json();if(id!==data.id)return busy($("calcBtn"),false);valued=v; /* another company was loaded meanwhile */
+  $("result").hidden=false;popIn($("price"),v.price_blended);
   const up=v.upside_blended>=0;$("upside").className=up?"up":"down";
   $("upside").textContent=`${pct(Math.abs(v.upside_blended))} ${up?"above":"below"} today’s price`;
-  football(v,true);notes($("valueWarnings"),v.warnings,"bad");
-  table($("detail"),["",""],[["WACC",pct(v.wacc)],["Beta",v.beta.toFixed(2)],["Cost of equity",pct(v.cost_of_equity)],["After-tax cost of debt",pct(v.cost_of_debt_after_tax)],["Exit multiple",times(v.exit_multiple)],["Perpetuity growth",pct(v.perpetuity_growth)]]);
+  notes($("valueWarnings"),v.warnings,"bad");
+  table($("detail"),["",""],[["WACC",pct(v.wacc)],["Beta",v.beta.toFixed(2)],["Cost of equity",pct(v.cost_of_equity)],["After-tax cost of debt",pct(v.cost_of_debt_after_tax)],["Exit multiple",times(v.exit_multiple)],["Perpetuity growth",pct(v.perpetuity_growth)]].map(([n,x])=>[term(n),x]));
   const y=+Object.keys(data.financials).at(-1);
   table($("proj"),["",...[1,2,3,4,5].map(i=>"FY"+(y+i))],[["Revenue",...v.projected_revenue.map(mm)],["Operating margin",...v.projected_ebit_margin.map(pct)],["Free cash flow",...v.projected_ufcf.map(mm)]]);
-  flow(v,true);goTo("result")}
- catch(err){say("formError",err.message);$("result").hidden=true}
+  if(page===1)openPage(2,true);else draw()}
+ catch(err){if(id===data.id){say("formError",err.message);shake($("formError"));$("result").hidden=true}}
  busy($("calcBtn"),false)};
 
 let width=innerWidth;
-addEventListener("resize",()=>{if(innerWidth===width||!data)return;width=innerWidth;chart();buildLive();if(valued&&!$("result").hidden){football(valued);flow(valued)}});
+addEventListener("resize",()=>{if(innerWidth===width||!data)return;width=innerWidth;draw()});
 
 function save(blob,name){const a=el("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 async function excel(btn,msg){say(msg);busy(btn,true);
- try{const p=payload();save(await (await post("/api/excel",p)).blob(),data.ticker+"_research.xlsx");
-  if(Object.values(p.inputs).flat().some(v=>v===null))say(msg,"Downloaded. Boxes you left empty in step 2 are blank in the Excel file, ready for you to fill in there.",true)}
- catch(err){say(msg,err.message)}
+ try{const p=payload(),name=data.ticker+"_research.xlsx";save(await (await post("/api/excel",p)).blob(),name);
+  btn.classList.add("done");setTimeout(()=>btn.classList.remove("done"),2000);
+  toast(name+" downloaded."+(Object.values(p.inputs).flat().some(v=>v===null)?" Boxes you left empty in step 2 are blank in the file, ready for you to fill in there.":""),btn)}
+ catch(err){say(msg,err.message);shake($(msg))}
  busy(btn,false)}
+
+/* One message at a time, at the bottom. Swipe it down to dismiss; pulled up, it resists. */
+let toastTimer=0,toastFrom=null;const bread=$("toast");
+function toastWait(){clearTimeout(toastTimer);toastTimer=setTimeout(toastShut,4000+$("toastText").textContent.length*60)}
+function toast(text,from){toastFrom=from;$("toastText").textContent=$("announce").textContent=text;bread.classList.add("open");if(!bread.classList.contains("held"))toastWait()}
+function toastShut(){clearTimeout(toastTimer);if(bread.contains(document.activeElement))toastFrom.focus({preventScroll:true});$("announce").textContent="";bread.style.transform="";bread.classList.remove("open")}
+$("toastClose").onclick=toastShut;
+bread.onpointerenter=()=>clearTimeout(toastTimer);bread.onpointerleave=()=>{if(bread.classList.contains("open"))toastWait()};
+bread.addEventListener("focusin",()=>clearTimeout(toastTimer));bread.addEventListener("focusout",toastWait);
+bread.onpointerdown=e=>{if(e.target.closest("button")||bread.classList.contains("held"))return;bread.setPointerCapture(e.pointerId);bread.classList.add("held");
+ const y0=e.clientY,t0=performance.now();let dy=0;
+ bread.onpointermove=m=>{if(m.pointerId!==e.pointerId)return;dy=m.clientY-y0;bread.style.transform=`translate(-50%,${dy>0?dy:-24*(1-1/(1-dy/60))}px)`};
+ bread.onpointerup=bread.onpointercancel=u=>{if(u.pointerId!==e.pointerId)return;bread.onpointermove=bread.onpointerup=bread.onpointercancel=null;bread.classList.remove("held");
+  if(dy>bread.offsetHeight*.45||dy>8&&dy/(performance.now()-t0)>.11)toastShut();else{bread.style.transform="";toastWait()}}};
 $("excelBtn").onclick=()=>excel($("excelBtn"),"xlModelMsg");
 $("xlTop").onclick=()=>excel($("xlTop"),"xlTopMsg");
 $("xlAnswer").onclick=()=>excel($("xlAnswer"),"xlAnswerMsg");
@@ -1579,12 +1875,15 @@ addEventListener("scroll",()=>{const y=scrollY,up=document.querySelector(".up-to
  if(Math.abs(y-lastY)<6&&y>innerHeight)return;up.toggleAttribute("data-show",y>innerHeight&&y<lastY);lastY=y},{passive:true});
 document.querySelectorAll("[data-spotlight]").forEach(n=>n.addEventListener("pointermove",e=>{const r=n.getBoundingClientRect();n.style.setProperty("--x",e.clientX-r.left+"px");n.style.setProperty("--y",e.clientY-r.top+"px")}));
 
-/* Sections ease in the first time they are reached. */
-if(!reduced){const seen=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;seen.unobserve(e.target);
- e.target.animate([{opacity:0,transform:"translateY(24px)"},{opacity:1,transform:"none"}],{duration:600,easing:EASE})}),{rootMargin:"0px 0px -6% 0px"});
- document.querySelectorAll(".split>div,.tpl,.xlhero,.live,#assume>h2,#overview .block").forEach(n=>seen.observe(n))}
+/* The sample sheet leans toward the pointer on a spring, so it keeps its speed when you change direction. */
+if(!reduced&&matchMedia("(hover:hover) and (pointer:fine)").matches){const sheet=document.querySelector(".xlhero .mini"),box=document.querySelector(".xlhero"),at=[0,0],v=[0,0],to=[0,0];let on=0,then=0;
+ const step=now=>{const dt=Math.min(.032,(now-then)/1000);then=now;let still=true;
+  for(const i of[0,1]){v[i]+=((to[i]-at[i])*120-v[i]*16)*dt;at[i]+=v[i]*dt;if(Math.abs(v[i])>.01||Math.abs(to[i]-at[i])>.01)still=false}
+  sheet.style.transform=`perspective(1000px) rotateX(${at[0].toFixed(2)}deg) rotateY(${at[1].toFixed(2)}deg)`;on=still?0:requestAnimationFrame(step)};
+ const go=(x,y)=>{to[0]=x;to[1]=y;if(!on){then=performance.now();on=requestAnimationFrame(step)}};
+ box.addEventListener("pointermove",e=>{const r=box.getBoundingClientRect();go(-((e.clientY-r.top)/r.height-.5)*8,((e.clientX-r.left)/r.width-.5)*10)});box.addEventListener("pointerleave",()=>go(0,0))}
 
-/* One past, many futures. Behind the search the fan leans with the growth rate on the drawing. */
+/* One past, many futures. */
 const css=getComputedStyle(document.body),tone=n=>css.getPropertyValue("--color-"+n);
 const noise=(k,t)=>Math.sin(k*12.9+t*6)*.5+Math.sin(k*4.7+t*13)*.28+Math.sin(k*7.3+t*27)*.14;
 function fan(c,{at,y,s,lean,clock,past,future,alpha,grow=1}){
@@ -1595,15 +1894,10 @@ function fan(c,{at,y,s,lean,clock,past,future,alpha,grow=1}){
  x.strokeStyle=future;for(let k=0;k<34;k++){const q=(k/33-.5)*2;x.globalAlpha=alpha[1]*(1-Math.abs(q)*.75);x.beginPath();
   for(let i=0;i<=70*grow;i++){const t=i/70;x.lineTo(X+(w-X)*t,Y-(lean*2.6*t+q*.42*t**.8)*s-noise(k,t+clock*.035)*u*t)}x.stroke()}
  x.globalAlpha=alpha[2];x.fillStyle=future;x.beginPath();x.arc(X,Y,4,0,7);x.fill();x.globalAlpha=1}
-{const c=$("fan"),RATES=[.1,.17,.05,-.06,.13];let paused=reduced,lean=.1,clock=0,then=0,stop=0,lap=0;
- const draw=()=>{const wide=innerWidth>860;fan(c,{at:.46,y:wide?.8:.9,s:wide?c.clientHeight:c.clientWidth*.7,lean,clock,past:tone("field"),future:tone("accent"),alpha:[$("loading").hidden?.55:.15,.4,1]})};
- function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-then)/1000);then=now;
-  if(paused||document.hidden||document.body.classList.contains("loaded"))return;
-  clock+=dt;stop+=dt;if(stop>3){stop=0;heroFig.play(RATES[++lap%RATES.length])}
-  lean+=((window.heroRate??.1)-lean)*Math.min(1,dt*4);draw()}
- new ResizeObserver(draw).observe(c);
- $("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"Play motion":"Pause motion"};
- if(!reduced)requestAnimationFrame(frame)}
+/* The opening drawing tries another growth rate every few seconds. */
+{const RATES=[.1,.17,.05,-.06,.13];let paused=reduced,lap=0;
+ setInterval(()=>{if(!paused&&!document.hidden&&!document.body.classList.contains("loaded"))heroFig.play(RATES[++lap%RATES.length])},3000);
+ $("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"Play motion":"Pause motion"}}
 
 /* In the company banner the fan opens once, then holds still. */
 let opened=1;

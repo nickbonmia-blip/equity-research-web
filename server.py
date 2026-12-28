@@ -17,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from eqr.data import DataError
 from eqr.market import ev_ebitda
+from eqr.news import company_news
 from eqr.pipeline import company_warnings, excel, fill_custom, history, load_research, value
 from eqr.sources import NAMES, keys
 from eqr.template_dcf import INPUT_ROWS
@@ -129,6 +130,7 @@ def load(body, ip=None):
                    "beta": c.adj_beta, "ev_ebitda": ev_ebitda(c.company)} for c in r.peer_checks],
         "exit_multiple": r.exit.value, "risk_free": r.risk_free,
         "sources": source_list(r),
+        "news": company_news(t.ticker, t.name, sec_contact()),
     }
 
 

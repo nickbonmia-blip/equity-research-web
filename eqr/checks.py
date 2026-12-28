@@ -97,5 +97,6 @@ def summary(rows: list[dict]) -> str | None:
     if not bad:
         return None
     items = sorted({f"{r['item']} {r['year']}" for r in bad if r["year"] == max(x["year"] for x in bad)})
-    return (f"Data Check: {len(bad)} figure(s) differ by more than 10% from the other sources "
-            f"(latest: {', '.join(items[:4])}). Check them against the 10-K on the 'Data Check' sheet.")
+    count = "1 figure differs" if len(bad) == 1 else f"{len(bad)} figures differ"
+    return (f"{count} by more than 10% from the other sources (latest: {', '.join(items[:4])}). "
+            "Compare with the 10-K on the Data Check sheet of the Excel file.")

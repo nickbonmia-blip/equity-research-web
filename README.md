@@ -32,6 +32,8 @@ so the time goes into the assumptions.
 6. **Exports to Excel.** Download the full model with live formulas, a side-by-side data check of every
    source, WACC and sensitivity tables. Or upload **your own** DCF template: figures are written where
    your row labels and year headers match, and formulas are never overwritten.
+7. **Shows recent news.** Headlines that name the company, from Yahoo Finance and Finnhub, next to its latest
+   SEC filings. Each links to the original. A three-month share price line marks the days they came out.
 
 ![Company overview](docs/2-overview.jpg)
 
@@ -85,10 +87,10 @@ keys. Render keeps them private. When hosted, the site limits company loads to 1
 
 | Source | Used for | Needs |
 |---|---|---|
-| SEC EDGAR (XBRL company facts) | Income statement, cash flow and balance sheet from 10-K filings | Name and email in `sec_contact.txt` |
-| Yahoo Finance (`yfinance`) | Price, shares outstanding, beta, peer multiples, filling gaps | Nothing |
+| SEC EDGAR (XBRL company facts) | Income statement, cash flow and balance sheet from 10-K filings; latest 8-K and 6-K filings | Name and email in `sec_contact.txt` |
+| Yahoo Finance (`yfinance`) | Price, shares outstanding, beta, peer multiples, filling gaps, headlines | Nothing |
 | Alpha Vantage | Cross-check of the reported figures | Free key (25 requests a day, about 8 companies) |
-| Finnhub | Cross-check against as-reported filings | Free key |
+| Finnhub | Cross-check against as-reported filings, headlines | Free key |
 | U.S. Treasury yield curve | Risk-free rate (Yahoo's 10-year yield as a fallback) | Nothing |
 
 Answers are cached for a day in `.cache/` so repeat lookups are fast and stay within free limits.
@@ -97,7 +99,7 @@ Answers are cached for a day in `.cache/` so repeat lookups are fast and stay wi
 
 - `server.py`: a small web server from Python's standard library, with JSON endpoints for loading a
   company, valuing it, building the Excel model and filling an uploaded template.
-- `eqr/`: the research engine. Data fetching (`data.py`, `sources.py`, `market.py`), source
+- `eqr/`: the research engine. Data fetching (`data.py`, `sources.py`, `market.py`, `news.py`), source
   reconciliation (`checks.py`), the DCF and Excel model (`template_dcf.py`, `excel_report.py`) and
   template filling (`custom_template.py`).
 - `static/index.html`: the whole front end in plain HTML, CSS and JavaScript, with no framework. Charts are

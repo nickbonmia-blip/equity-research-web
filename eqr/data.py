@@ -16,9 +16,11 @@ from __future__ import annotations
 import hashlib
 import os
 import re
+import threading
 import time
 from dataclasses import dataclass, replace
 from datetime import date
+from functools import lru_cache
 
 import numpy as np
 import pandas as pd
@@ -357,8 +359,20 @@ INSTANT_FIELDS = {"total_assets", "total_equity", "cash", "cash_equivalents", "r
 ANNUAL_FORMS = {"10-K", "10-K/A", "20-F", "40-F"}
 
 
+_SEC_LOCK, _SEC_TURN = threading.Lock(), {"next": 0.0}
+_TICKERS_LOCK = threading.Lock()
+
+
+def sec_wait():
+    """Call before every SEC request: spaces them across all threads, under the SEC's limit of 10 a second."""
+    with _SEC_LOCK:
+        time.sleep(max(0.0, _SEC_TURN["next"] - time.monotonic()))
+        _SEC_TURN["next"] = time.monotonic() + 0.125
+
+
 def _sec_get(url: str, user_agent: str):
     import requests
+    sec_wait()
     r = requests.get(url, headers={"User-Agent": user_agent}, timeout=30)
     if r.status_code != 200:
         raise DataError(f"SEC request failed ({r.status_code}): {url}")
@@ -417,6 +431,21 @@ def _latest_annual_shares(facts: dict, tag: str) -> tuple[float, str, str] | Non
         return None
     pts.sort(key=lambda e: (e["end"], e["filed"]))
     return float(pts[-1]["val"]), pts[-1]["filed"], pts[-1]["end"]
+
+
+@lru_cache(maxsize=1)
+def _sec_tickers(user_agent: str, day: date) -> dict:
+    """The SEC's ticker list, downloaded once a day: one company load looks it up for every peer."""
+    return _sec_get("https://www.sec.gov/files/company_tickers.json", user_agent)
+
+
+def sec_cik(ticker: str, user_agent: str) -> str:
+    with _TICKERS_LOCK:         # peers load at the same time: the first one downloads the list, the rest reuse it
+        tickers = _sec_tickers(user_agent, date.today())
+    match = next((v for v in tickers.values() if v["ticker"].upper() == ticker.upper()), None)
+    if not match:
+        raise DataError(f"{ticker} not found in SEC ticker list (EDGAR covers SEC filers only)")
+    return f"{int(match['cik_str']):010d}"
 
 
 def sec_sic(cik: str, user_agent: str) -> tuple[str | None, str | None]:
@@ -487,11 +516,7 @@ def fetch_edgar(ticker: str, user_agent: str | None = None, price: float | None 
     if not ua:
         raise DataError("SEC EDGAR needs a contact User-Agent. Set SEC_USER_AGENT="
                         "'Your Name your.email@ufl.edu' or pass --sec-user-agent.")
-    tickers = _sec_get("https://www.sec.gov/files/company_tickers.json", ua)
-    match = next((v for v in tickers.values() if v["ticker"].upper() == ticker.upper()), None)
-    if not match:
-        raise DataError(f"{ticker} not found in SEC ticker list (EDGAR covers SEC filers only)")
-    cik = f"{int(match['cik_str']):010d}"
+    cik = sec_cik(ticker, ua)
     facts = _sec_get(f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json", ua)
 
     eps_filed: dict = {}

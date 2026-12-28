@@ -10,19 +10,21 @@ from __future__ import annotations
 import io
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import date
 
 import numpy as np
 import pandas as pd
 
-from .data import CompanyData, DataError
+from .data import CompanyData, DataError, sec_wait
 
 DEFAULT_RF = 0.045
 DAMODARAN_ERP = 0.042          # implied ERP, Oct 1 2026 (update monthly)
 DAMODARAN_ERP_NOTE = "Damodaran implied ERP, Oct 1, 2026 (trailing 12m, adjusted payout); update monthly"
 BETA_MIN, BETA_MAX = 0.1, 2.5   # 0.1: oil majors etc. genuinely have very low betas
 MIN_PEERS = 3
+LOADS_AT_ONCE = 4               # companies loaded at the same time
 
 
 # --------------------------------------------------------------------------- risk-free
@@ -123,6 +125,7 @@ def _sic_ciks(sic: str, ua: str, pages: int = 4) -> set[int]:
     for i in range(pages):
         url = ("https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany"
                f"&SIC={sic}&type=10-K&dateb=&owner=include&count=100&start={100 * i}")
+        sec_wait()
         r = requests.get(url, headers={"User-Agent": ua}, timeout=30)
         if r.status_code != 200:
             break
@@ -140,6 +143,7 @@ def _latest_revenues(ua: str) -> pd.Series:
     y = date.today().year - 1
     for tag in ["RevenueFromContractWithCustomerExcludingAssessedTax", "Revenues"]:
         for yr in (y, y - 1):
+            sec_wait()
             r = requests.get(f"https://data.sec.gov/api/xbrl/frames/us-gaap/{tag}/USD/CY{yr}.json",
                              headers={"User-Agent": ua}, timeout=60)
             if r.status_code == 200:
@@ -154,6 +158,7 @@ def auto_peer_candidates(target: CompanyData, ua: str, exclude: set[str], n: int
     if not target.sic:
         return []
     ciks = _sic_ciks(target.sic, ua)
+    sec_wait()
     tick = requests.get("https://www.sec.gov/files/company_tickers.json",
                         headers={"User-Agent": ua}, timeout=30).json()
     cik_to_ticker: dict[int, str] = {}
@@ -211,7 +216,8 @@ def select_peers(target: CompanyData, user_peers: list[CompanyData], loader, ua:
                  min_peers: int = MIN_PEERS, max_tries: int = 12, log=print,
                  auto: bool = True) -> list[PeerCheck]:
     """Checks the user's peers; if fewer than `min_peers` are valid, adds same-industry
-    filers closest in size. `loader(ticker)` returns a CompanyData or raises."""
+    filers closest in size. `loader(ticker)` returns a CompanyData or raises; it is called from
+    several threads, but candidates are judged in list order, as if loaded one by one."""
     checks = [check_peer(p, "user") for p in user_peers]
     valid = sum(c.used for c in checks)
     if valid >= min_peers or not auto:
@@ -222,40 +228,47 @@ def select_peers(target: CompanyData, user_peers: list[CompanyData], loader, ua:
     log(("Finding peers" if not user_peers else f"Only {valid} valid peer(s): adding peers") +
         " in the same industry, closest in size...")
     taken = {target.ticker, *[p.ticker for p in user_peers]}
-    cands: list[tuple[str, str]] = []           # (ticker, how it was found)
+    names = {target.name, *[p.name for p in user_peers]}
+
+    def try_peers(cands: list[tuple[str, str]]):            # (ticker, how it was found)
+        nonlocal valid
+        pool = ThreadPoolExecutor(LOADS_AT_ONCE)
+        try:
+            for t, how, job in [(t, how, pool.submit(loader, t)) for t, how in cands]:
+                if valid >= min_peers:
+                    break
+                try:
+                    c = check_peer(job.result(), "auto")
+                except Exception as e:
+                    log(f"  skipped {t}: {e}")
+                    continue
+                if c.company.name in names:         # another share class, e.g. GOOG for GOOGL
+                    continue
+                names.add(c.company.name)
+                c.found_by = how
+                checks.append(c)
+                valid += c.used
+                log(f"  {t}: {c.reason}")
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+
     if target.is_sample:                       # offline demo: pick from the sample companies
-        cands = [(t, "sample") for t in ("BOLT", "CRUX", "DYNA", "EPIC", "FLUX") if t not in taken]
+        try_peers([(t, "sample") for t in ("BOLT", "CRUX", "DYNA", "EPIC", "FLUX") if t not in taken][:max_tries])
     else:
+        cands: list[tuple[str, str]] = []
         # 1) Yahoo Finance industry (closest to how analysts group companies)
         try:
             cands += yahoo_peer_candidates(target.ticker, taken)
         except Exception as e:
             log(f"  Yahoo industry lookup failed ({e}); using SEC industry code only")
+        try_peers(cands[:max_tries])
         # 2) SEC industry code, closest in revenue (backup)
         try:
             seen = {t for t, _ in cands}
-            if ua and len(cands) < max_tries:       # slow, so only when Yahoo has too few
-                cands += [(t, f"SEC industry {target.sic}") for t in auto_peer_candidates(target, ua, taken)
-                          if t not in seen]
+            if ua and valid < min_peers and len(cands) < max_tries:     # slow, so only when Yahoo has too few
+                try_peers([(t, f"SEC industry {target.sic}") for t in auto_peer_candidates(target, ua, taken)
+                           if t not in seen][:max_tries - len(cands)])
         except Exception as e:
             log(f"  SEC industry search failed: {e}")
-        if not cands:
-            return checks
-    names = {target.name, *[p.name for p in user_peers]}
-    for t, how in cands[:max_tries]:
-        if valid >= min_peers:
-            break
-        try:
-            c = check_peer(loader(t), "auto")
-        except Exception as e:
-            log(f"  skipped {t}: {e}")
-            continue
-        if c.company.name in names:                 # another share class, e.g. GOOG for GOOGL
-            continue
-        names.add(c.company.name)
-        c.found_by = how
-        checks.append(c)
-        valid += c.used
-        log(f"  {t}: {c.reason}")
     return checks
 

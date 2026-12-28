@@ -233,12 +233,17 @@ def _data_check_sheet(wb, target):
     """Every source side by side for the key line items (see eqr/checks.py)."""
     from .checks import reconcile, sources
     rows = reconcile(target)
-    if not rows:
-        return
     names = list(sources(target))
     idx = wb.sheetnames.index("Peers") + 1 if "Peers" in wb.sheetnames else len(wb.sheetnames)
     ws = wb.create_sheet("Data Check", idx)
     ws.sheet_view.showGridLines = False
+    if not rows:
+        _banner(ws, f"Data Check: {target.ticker}", "Nothing to compare: only one source has this company's figures.", 8)
+        _cell(ws, "B5", "Not cross-checked", bold=True, size=12, color=BAD)
+        _note(ws, "B7", f"Source used: {target.source}. Check the key figures against the company's annual report.")
+        ws.column_dimensions["A"].width = 2
+        ws.column_dimensions["B"].width = 30
+        return
     ncol = 2 + len(names) + 5
     last = col(ncol)
     bad = sum(r["status"] == "Check" for r in rows)
