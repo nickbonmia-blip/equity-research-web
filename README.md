@@ -115,8 +115,9 @@ Answers are cached for a day in `.cache/` so repeat lookups are fast and stay wi
 - **Free data has gaps.** Figures can differ between sources; the data check flags gaps but does not
   decide which source is right. Check key figures against the company's 10-K.
 - **Template matching is a heuristic.** Uploaded templates are matched by row labels and year headers,
-  so unusual layouts may be only partly filled. A report sheet lists every cell written. Some advanced
-  Excel features (complex charts, slicers) may be dropped from uploaded files.
+  so unusual layouts may be only partly filled. A report sheet lists every cell written and every
+  number of the template's own that is still there. Pictures, text boxes and some drop-down lists are
+  dropped from the filled copy, and the page says so.
 - **No accounts or saved work.** Loaded companies are kept in memory and are lost when the server stops.
 - **No automated test suite yet.**
 - For education and research, not investment advice.

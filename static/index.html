@@ -656,6 +656,7 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
  <div class="block" id="tplResult" hidden>
   <h3>Cells filled</h3>
   <p class="hint" id="tplSummary"></p>
+  <div id="tplNotes"></div>
   <div class="scroll" tabindex="0" role="region" aria-label="Cells filled in your template"><table id="tplTable"></table></div>
  </div>
 </section>
@@ -1854,10 +1855,12 @@ async function upload(file){
  try{const b64=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(",")[1]);r.onerror=no;r.readAsDataURL(file)});
   const res=await (await post("/api/template",{...payload(),file:b64,filename:file.name})).json();
   const bytes=Uint8Array.from(atob(res.file),c=>c.charCodeAt(0));
-  save(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),res.filename);
+  if(res.written.length)save(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}),res.filename);
   $("tplResult").hidden=false;
-  $("tplSummary").textContent=`${res.written.length} cells filled and downloaded as ${res.filename}.`+(res.used_inputs?" Your assumptions were included.":" Your assumptions were left out because some boxes in step 2 are empty.")+
-   (res.missing.length?" Not found in your template: "+res.missing.map(k=>LABEL[k]||k).join(", ")+".":"");
+  $("tplSummary").textContent=(res.written.length?`${res.written.length} cells filled and downloaded as ${res.filename}.`:"Nothing was filled: no row label in this template matched a figure we have.")+
+   (!res.written.length?"":!res.used_inputs?" Your assumptions were left out because some boxes in step 2 are empty.":res.from_inputs?` ${res.from_inputs} of them come from your assumptions.`:" None of your assumptions had a matching place in this template.")+
+   (res.written.length&&res.missing.length?" Not found in your template: "+res.missing.map(k=>LABEL[k]||k).join(", ")+".":"");
+  notes($("tplNotes"),res.notes);$("tplTable").parentElement.hidden=!res.written.length;
   table($("tplTable"),["Sheet","Cell","Your label","Value","Year and units"],res.written.map(w=>[w.sheet,w.cell,w.label,typeof w.value==="number"?(Math.abs(w.value)<5?w.value.toFixed(4):w.value.toLocaleString(undefined,{maximumFractionDigits:2})):w.value,w.kind]))}
  catch(err){say("xlError",err.message)}
  resetDrop()}
