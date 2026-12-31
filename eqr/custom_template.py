@@ -22,9 +22,13 @@ import pandas as pd
 from openpyxl import load_workbook
 from openpyxl.cell.cell import MergedCell
 from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import range_boundaries
 
 MAX_UPLOAD = 8 * 1024 * 1024
-MAX_UNZIPPED = 120 * 1024 * 1024
+MAX_UNZIPPED = 60 * 1024 * 1024
+MAX_CELLS = 150_000             # a cell takes about 500 bytes once opened; the host has 512 MB in all
+CELL_RE = re.compile(rb"<(?:\w+:)?c[\s/>]")
+MERGE_RE = re.compile(rb"<(?:\w+:)?mergeCell\s[^>]*?ref\s*=\s*[\"']([^\"']*)")
 REPORT_SHEET = "Filled by Equity Research"
 
 # ------------------------------------------------------------------ what each label means
@@ -135,7 +139,7 @@ def _year(v) -> int | None:
     return None
 
 
-REF_RE = re.compile(r"(?:'([^']+)'!|(\w+)!)?\$?\b([A-Z]{1,3})\$?(\d+)\b")
+REF_RE = re.compile(r"(?:'([^']+)'!|(?<!\w)(\w+)!)?\$?\b([A-Z]{1,3})\$?(\d+)\b")
 REL_RE = re.compile(r"^(?:projected |projection |forecast )?(?:year|yr)\s*(\d{1,2})$")
 QUARTER_RE = re.compile(r"^(q[1-4]\W*\d*|[1-4]q\W*\d*)$")
 LATEST_RE = re.compile(r"most recent (12 months|year)|last (twelve|12) months|\bltm\b|\bttm\b")
@@ -288,6 +292,24 @@ def check_upload(data: bytes) -> None:
         raise ValueError("The template is too large once unpacked.")
     if "xl/workbook.xml" not in z.namelist():
         raise ValueError("That file is not an Excel workbook (.xlsx or .xlsm).")
+    cells = 0
+    for name in z.namelist():           # counted before opening: the Excel library builds every cell, merged ones too.
+        # every file, as a sheet can have any name
+        try:
+            xml = z.read(name)
+        except Exception as e:          # damaged, encrypted or an unknown compression
+            raise ValueError("That file is damaged or password-protected.") from e
+        cells += len(CELL_RE.findall(xml)) + sum(_area(ref) for ref in MERGE_RE.findall(xml))
+        if cells > MAX_CELLS:
+            raise ValueError(f"The template has more than {MAX_CELLS:,} cells. Remove sheets the model does not need.")
+
+
+def _area(ref: bytes) -> int:
+    try:
+        a, b, c, d = range_boundaries(ref.decode())
+        return (c - a + 1) * (d - b + 1)
+    except (ValueError, TypeError):
+        return MAX_CELLS + 1            # not a plain range: treat as too big
 
 
 def fill(data: bytes, filename: str, research, history: dict, inputs: dict | None,
@@ -299,7 +321,7 @@ def fill(data: bytes, filename: str, research, history: dict, inputs: dict | Non
     try:
         wb = load_workbook(io.BytesIO(data), keep_vba=vba)
     except Exception as e:
-        raise ValueError(f"Could not read the template: {e}") from e
+        raise ValueError("Could not read the template. Open it in Excel, save it again as .xlsx, and retry.") from e
     if REPORT_SHEET in wb.sheetnames:
         del wb[REPORT_SHEET]
     shown = {ws.title: {} for ws in wb.worksheets}       # what Excel last displayed in each formula cell
@@ -336,11 +358,10 @@ def fill(data: bytes, filename: str, research, history: dict, inputs: dict | Non
 
     used = {ws.title: set() for ws in wb.worksheets}      # cells some formula reads
     for ws in wb.worksheets:
-        for row in ws.iter_rows():
-            for c in row:
-                if c.data_type == "f" and isinstance(c.value, str):
-                    for q, w, col, r in REF_RE.findall(c.value):
-                        used.setdefault(q or w or ws.title, set()).add(col + r)
+        for c in ws._cells.values():        # only cells that exist: iter_rows would visit all 17 billion of a sheet
+            if c.data_type == "f" and isinstance(c.value, str):
+                for q, w, col, r in REF_RE.findall(c.value):
+                    used.setdefault(q or w or ws.title, set()).add(col + r)
 
     written, found = [], set()
 

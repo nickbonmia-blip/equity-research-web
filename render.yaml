@@ -11,7 +11,3 @@ services:
         value: "3.12.8"
       - key: SEC_USER_AGENT        # your name and email; Render asks for it, it never goes in the code
         sync: false
-      - key: ALPHAVANTAGE_API_KEY
-        sync: false
-      - key: FINNHUB_API_KEY
-        sync: false

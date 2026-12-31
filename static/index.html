@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Intrinsic: value a stock with your own assumptions</title>
 <meta name="description" content="Load a public company’s filings, enter your five-year forecast, and get a DCF value per share with the Excel model behind it.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Intrinsic">
+<meta property="og:title" content="Intrinsic: value a stock with your own assumptions">
+<meta property="og:description" content="Load a public company’s filings, enter your five-year forecast, and get a DCF value per share with the Excel model behind it.">
+<meta property="og:url" content="https://equity-research-web-c3qz.onrender.com/">
+<meta property="og:image" content="https://equity-research-web-c3qz.onrender.com/preview.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Intrinsic, a tool that values a stock with your own assumptions">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://equity-research-web-c3qz.onrender.com/">
 <meta name="theme-color" content="#0b0e14">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23101626'/%3E%3Cpath d='M7 23l6-6 5 3 5.5-8.5' fill='none' stroke='%23eceff5' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='24.5' cy='9.5' r='3.5' fill='%237db8f5'/%3E%3C/svg%3E">
 <style>
@@ -172,6 +183,7 @@ section{padding-block:var(--space-16)}
 /* after loading, each step is a page: the same blue ground, with its own accent and lead panel */
 body[data-page="1"]{--page:oklch(79% .1 272)}body[data-page="2"]{--page:var(--color-warm)}body[data-page="3"]{--page:oklch(83% .09 235)}
 section.off{display:none}
+.all{display:contents}
 main section{padding-block:var(--space-10) var(--space-8)}
 main h2:focus{outline:0}
 #excel{--color-raised:var(--color-lift);--color-panel:oklch(47% .125 248);--color-panel-rule:oklch(62% .11 246)}
@@ -218,6 +230,7 @@ h3{font-size:var(--text-lg);line-height:1.35;letter-spacing:-.01em}
 .block{margin-top:var(--space-12)}
 .split{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:var(--space-12) var(--space-16);margin-top:var(--space-12)}
 .note{margin-top:var(--space-4);padding:var(--space-3) var(--space-4);border:1px solid var(--color-rule-2);border-radius:var(--radius-control);background:var(--color-warn-soft);color:var(--color-warn);font-size:var(--text-sm)}
+.note.calm{background:none;color:var(--color-muted)}
 .note.bad{background:var(--color-bad-soft);color:var(--color-bad)}
 .sources{margin:var(--space-3) 0 0;padding:0;list-style:none;font-size:var(--text-sm)}
 .sources li{display:grid;grid-template-columns:16px auto minmax(0,1fr);gap:var(--space-3);align-items:center;padding-block:var(--space-3);border-bottom:1px solid var(--color-rule)}
@@ -440,6 +453,9 @@ td input[data-copied]{color:var(--color-warm)}
 .up-top[data-show]{opacity:1;visibility:visible}
 .up-top:active{transform:scale(.95)}
 .up-top svg{width:20px;height:20px;fill:none;stroke:var(--color-ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.legal{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-5);align-items:center;margin-top:var(--space-3)}.legal a{color:inherit;padding-block:var(--space-1)}.legal a:hover{color:var(--color-ink)}
+body:has(.prose) .bar{border-color:var(--color-rule)}
+.prose{max-width:760px;padding-block:var(--space-12) var(--space-16);flex:1}.prose h1{font-size:var(--text-2xl);line-height:1.1}.prose h2{margin-top:var(--space-10);font-size:var(--text-xl)}.prose p,.prose ul{margin-top:var(--space-4);color:var(--color-ink-2)}.prose ul{padding-left:var(--space-5)}.prose li+li{margin-top:var(--space-2)}.prose a:not(.btn){color:var(--color-accent)}.prose .btn{display:inline-flex;align-items:center;text-decoration:none}
 footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-size:var(--text-sm);color:var(--color-muted)}
 
 @media (pointer:coarse){.clear,.toast button{width:44px;height:44px}.try button{min-height:44px}.btn.quiet{height:44px}}
@@ -522,6 +538,7 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
  <ol class="steps"><li><a href="#company"><b>1</b>Company</a></li><li><a href="#assume"><b>2</b>Assumptions</a></li><li><a href="#result"><b>3</b>Value</a></li><li><a href="#excel"><b>4</b>Excel</a></li></ol>
 </nav></header>
 
+<main class="all">
 <div class="stagewrap" id="top">
 <div class="hero wrap">
  <div>
@@ -539,7 +556,7 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
    <button type="button" data-t="NKE" data-p="DECK, LULU, VFC, CROX">Nike</button>
   </div>
   <div class="loading" id="loading" role="status" hidden>
-   <ul id="loadSteps"><li>Reading 10-K filings from SEC EDGAR</li><li>Getting price, shares and beta from Yahoo Finance</li><li>Cross-checking with Alpha Vantage and Finnhub</li><li>Finding and checking peers</li><li>Getting today’s Treasury yield</li></ul>
+   <ul id="loadSteps"><li>Reading 10-K filings from SEC EDGAR</li><li>Getting price, shares and beta from Yahoo Finance</li><li>Cross-checking the figures</li><li>Finding and checking peers</li><li>Getting today’s Treasury yield</li></ul>
   </div>
   <p class="msg" id="status" role="alert"></p>
  </div>
@@ -553,7 +570,7 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
 
 <div class="wrap skel" id="skeleton" aria-hidden="true" hidden><div class="skel-banner"><i></i><i></i><div><i></i><i></i><i></i><i></i></div></div><i></i><div class="skel-bars"><i></i><i></i><i></i><i></i><i></i></div></div>
 
-<main class="wrap" id="company" hidden>
+<div class="wrap" id="company" hidden>
 <section id="overview">
  <div class="banner"><canvas id="fan2" aria-hidden="true"></canvas>
  <div class="head">
@@ -664,14 +681,38 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
  <button type="button" class="btn quiet" id="backBtn"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg><span></span></button>
  <button type="button" class="btn" id="nextBtn"><span></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4l6 6-6 6"/></svg></button>
 </nav>
+</div>
 </main>
 <a class="up-top" href="#top" aria-label="Back to top"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M5 9l5-5 5 5"/></svg></a>
 <div class="toast" id="toast"><p id="toastText"></p><button type="button" id="toastClose" aria-label="Dismiss"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg></button></div>
 <p class="sr" id="announce" role="status"></p>
 <div class="tip" id="tip" role="tooltip"></div>
-<footer><div class="wrap">For education and research, not investment advice. Check key figures against the company’s 10-K.</div></footer>
+<footer><div class="wrap">For education and research, not investment advice. Check key figures against the company’s 10-K.<p class="legal"><span>© <span id="year">2026</span> Intrinsic</span><a href="/privacy">Privacy</a><a href="/terms">Terms</a></p></div></footer>
 
-<!-- The line drawing at the top. Drawing engine: Hairline by Lucas Marques, MIT License, github.com/lucasmarkes/hairline -->
+<!-- The line drawing at the top. Drawing engine: Hairline by Lucas Marques, MIT License, github.com/lucasmarkes/hairline
+
+MIT License
+
+Copyright (c) 2026 Lucas Marques
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
 <script>
 /* hairline kernel sha256:346b48bdef2cdfafd5343eba01494255cf75f9c078e6fcd1aafc62bab62980a1 */
 /*
@@ -1487,7 +1528,9 @@ function busy(btn,on){btn.disabled=on;btn.classList.toggle("busy",on)}
 function say(id,text="",ok=false){$(id).textContent=text;$(id).classList.toggle("ok",ok)}
 function notes(node,list,cls){node.replaceChildren(...list.map(w=>el("div",w,"note"+(cls?" "+cls:""))))}
 async function post(url,body){
- const res=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ const send=()=>fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+ let res=await send();
+ if(res.status===410){const d=data;d.id=(await (await post("/api/load",d.asked)).json()).id;body.id=d.id;res=await send()} /* the server restarted: load the company again, keep what was typed */
  if(!res.ok){let m="The request failed. Try again.";try{m=(await res.json()).error}catch{}throw new Error(m)}
  return res}
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1534,13 +1577,14 @@ new MutationObserver(steps).observe(document.body,{subtree:true,attributes:true,
 
 document.querySelectorAll(".try button").forEach(b=>b.onclick=()=>{$("ticker").value=b.dataset.t;$("peers").value=b.dataset.p;$("loadForm").requestSubmit()});
 
+$("year").textContent=new Date().getFullYear();
 let ticker=null;
 function loadingSteps(on){const li=[...$("loadSteps").children];clearInterval(ticker);$("loading").hidden=$("skeleton").hidden=!on;heroFig.wave(on&&!reduced);if(!on)return;
  let i=0;const mark=()=>li.forEach((l,j)=>l.classList.toggle("on",j===i));mark();
  ticker=setInterval(()=>{if(i<li.length-1){i++;mark()}},4500)}
 
 $("loadForm").onsubmit=async e=>{e.preventDefault();busy($("loadBtn"),true);$("company").hidden=true;$("result").hidden=true;say("status");loadingSteps(true);
- try{data=await (await post("/api/load",{ticker:$("ticker").value,peers:$("peers").value})).json();autoPeers=!/[^,;\s]/.test($("peers").value);loadingSteps(false);
+ try{const asked={ticker:$("ticker").value,peers:$("peers").value};data=await (await post("/api/load",asked)).json();data.asked=asked;autoPeers=!/[^,;\s]/.test($("peers").value);loadingSteps(false);
   if(reduced||!document.startViewTransition||document.body.classList.contains("loaded"))show(); /* first load: the search box travels to the top */
   else{const v=document.startViewTransition(show);v.ready.catch(()=>{});v.finished.catch(()=>{});await v.updateCallbackDone}}
  catch(err){loadingSteps(false);document.body.classList.remove("loaded");say("status",/not found in SEC ticker list/.test(err.message)?"The SEC has no company under that ticker. Check the spelling, or try another U.S.-listed company.":err.message);shake($("loadForm"))}
@@ -1741,7 +1785,7 @@ function show(){
  $("stories").replaceChildren(...all.slice(0,4));$("moreStories").replaceChildren(...all.slice(4));$("moreBtn").hidden=all.length<5;fold(false);$("moreNews").hidden=!all.length;
  $("filings").replaceChildren(...data.news.filings.map(n=>headline(n)));$("secFilings").hidden=!data.news.filings.length;
  [...$("metrics").children].forEach((b,i)=>b.lastChild.textContent=big(Object.values(data.financials).at(-1)[METRICS[i][0]]));
- notes($("warnings"),data.warnings);live=null;$("chart").was=null;$("mix").replaceChildren();document.querySelectorAll(".full").forEach(d=>d.open=false);
+ notes($("warnings"),data.warnings);if(data.data_note)$("warnings").append(el("div",data.data_note.text,"note"+(data.data_note.minor?" calm":"")));live=null;$("chart").was=null;$("mix").replaceChildren();document.querySelectorAll(".full").forEach(d=>d.open=false);
  table($("fin"),["",...years.map(y=>"FY"+y)],[...METRICS]
   .map(([k,n])=>[n,...years.map(y=>mm(data.financials[y][k]))]));
  table($("peerTable"),["Ticker",term("Beta","Peer beta"),term("EV/EBITDA"),"In discount rate"],data.peers.map(p=>[p.ticker,p.beta==null?"n/a":p.beta.toFixed(2),meter(p.ev_ebitda),el("span",p.used?"Yes":"No, "+p.reason,p.used?"yes":"no")]));
@@ -1755,7 +1799,7 @@ function show(){
 function sheet(){
  const past=Object.keys(data.history.growth).slice(-3),next=+past.at(-1),t=$("inputs"),head=el("thead"),body=el("tbody");
  const spans=el("tr",null,"spans"),a=th("Reported","colgroup","past"),b=th("Your forecast, %","colgroup","fut");a.colSpan=past.length;b.colSpan=5;spans.append(el("td"),a,b);
- const h=el("tr");h.append(th("","col"));past.forEach(y=>h.append(th("FY"+y,"col","past")));[1,2,3,4,5].forEach(i=>h.append(th("FY"+(next+i),"col","fut")));
+ const h=el("tr");h.append(el("td"));past.forEach(y=>h.append(th("FY"+y,"col","past")));[1,2,3,4,5].forEach(i=>h.append(th("FY"+(next+i),"col","fut")));
  head.append(spans,h);
  for(const [group,rows] of GROUPS){const gr=el("tr",null,"group"),gc=th(group,"rowgroup");gc.colSpan=past.length+6;gr.append(gc);body.append(gr);
   for(const [key,label] of rows){const tr=el("tr");tr.append(th(label,"row"));
@@ -1807,7 +1851,7 @@ $("valueForm").onchange=drawLive;
 /* A press on Calculate with a box empty or out of range: the browser names the first one, and it shakes. */
 let shook=0;$("valueForm").addEventListener("invalid",e=>{const t=performance.now();if(t-shook>250)shake(e.target);shook=t},true);
 $("valueForm").onsubmit=async e=>{e.preventDefault();say("formError");busy($("calcBtn"),true);
- const id=data.id;try{const v=await (await post("/api/value",payload())).json();if(id!==data.id)return busy($("calcBtn"),false);valued=v; /* another company was loaded meanwhile */
+ const d=data;try{const v=await (await post("/api/value",payload())).json();if(d!==data)return busy($("calcBtn"),false);valued=v; /* another company was loaded meanwhile */
   $("result").hidden=false;popIn($("price"),v.price_blended);
   const up=v.upside_blended>=0;$("upside").className=up?"up":"down";
   $("upside").textContent=`${pct(Math.abs(v.upside_blended))} ${up?"above":"below"} today’s price`;
@@ -1816,7 +1860,7 @@ $("valueForm").onsubmit=async e=>{e.preventDefault();say("formError");busy($("ca
   const y=+Object.keys(data.financials).at(-1);
   table($("proj"),["",...[1,2,3,4,5].map(i=>"FY"+(y+i))],[["Revenue",...v.projected_revenue.map(mm)],["Operating margin",...v.projected_ebit_margin.map(pct)],["Free cash flow",...v.projected_ufcf.map(mm)]]);
   if(page===1)openPage(2,true);else draw()}
- catch(err){if(id===data.id){say("formError",err.message);shake($("formError"));$("result").hidden=true}}
+ catch(err){if(d===data){say("formError",err.message);shake($("formError"));$("result").hidden=true}}
  busy($("calcBtn"),false)};
 
 let width=innerWidth;
@@ -1864,7 +1908,7 @@ async function upload(file){
   table($("tplTable"),["Sheet","Cell","Your label","Value","Year and units"],res.written.map(w=>[w.sheet,w.cell,w.label,typeof w.value==="number"?(Math.abs(w.value)<5?w.value.toFixed(4):w.value.toLocaleString(undefined,{maximumFractionDigits:2})):w.value,w.kind]))}
  catch(err){say("xlError",err.message)}
  resetDrop()}
-function resetDrop(){const d=$("drop"),i=el("input");d.replaceChildren(el("u","Choose a workbook")," or drop it here",el("small",".xlsx or .xlsm, up to 8 MB"));Object.assign(i,{type:"file",accept:".xlsx,.xlsm"});i.setAttribute("aria-label","Upload your Excel template");i.onchange=()=>upload(i.files[0]);d.append(i)}
+function resetDrop(){const d=$("drop"),i=el("input");d.replaceChildren(el("u","Choose a workbook")," or drop it here",el("small",".xlsx or .xlsm, up to 8 MB. Not kept after it is filled."));Object.assign(i,{type:"file",accept:".xlsx,.xlsm"});i.setAttribute("aria-label","Upload your Excel template");i.onchange=()=>upload(i.files[0]);d.append(i)}
 resetDrop();
 const drop=$("drop");
 drop.ondragover=e=>{e.preventDefault();drop.classList.add("over")};

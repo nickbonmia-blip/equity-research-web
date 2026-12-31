@@ -7,7 +7,6 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from .checks import reconcile, summary
 from .data import CompanyData, DataError, load_company
 from .excel_report import build_workbook
 from .market import (DAMODARAN_ERP, LOADS_AT_ONCE, ExitMultiple, PeerCheck, exit_multiple, risk_free_rate,
@@ -96,9 +95,6 @@ def company_warnings(r: Research) -> list[str]:
     if t.reported_in != "USD":
         out.append(f"{t.name} reports in {t.reported_in}. Every year is converted to US dollars at today's rate "
                    f"(1 {t.reported_in} = ${t.fx:.4g}), and the price is in dollars too.")
-    msg = summary(reconcile(t))
-    if msg:
-        out.append(msg)
     if len(r.peers_used) < 3:
         out.append(f"Only {len(r.peers_used)} usable peer{'' if len(r.peers_used) == 1 else 's'}. Add more for a sturdier discount rate.")
     out += [f"Skipped peer {s}" for s in r.skipped]

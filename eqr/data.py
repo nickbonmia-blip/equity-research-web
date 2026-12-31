@@ -66,6 +66,13 @@ class DataError(RuntimeError):
     """Raised when a source can't return usable data for a ticker."""
 
 
+class Busy(DataError):
+    """Yahoo is refusing requests for now. The ticker may be fine."""
+
+
+CONTENT_SIC = {"4833", "4841", "7812", "7822", "7841"}      # TV, cable, film and streaming
+
+
 @dataclass
 class CompanyData:
     ticker: str
@@ -185,8 +192,13 @@ def fetch_yfinance(ticker: str, max_years: int = 4) -> CompanyData:
     try:
         inc, bal, cf = t.income_stmt, t.balance_sheet, t.cashflow
     except Exception as e:  # network / rate-limit / parsing errors
-        raise DataError(f"yfinance could not load statements for {ticker}: {e}") from e
+        raise DataError(f"yfinance could not load statements for {ticker} ({type(e).__name__})") from e
     if inc is None or inc.empty:
+        try:                                    # yfinance hides a refusal here, but not for the price
+            t.fast_info["lastPrice"]
+        except Exception as e:
+            if type(e).__name__ == "YFRateLimitError":
+                raise Busy("Yahoo Finance is limiting requests right now. Try again in a few minutes.") from e
         raise DataError(f"yfinance returned no income statement for {ticker}")
 
     combined = pd.concat([inc, bal, cf])
@@ -299,6 +311,13 @@ def price_beta(ticker: str) -> float | None:
         return float(r.iloc[:, 0].cov(r.iloc[:, 1]) / r.iloc[:, 1].var())
     except Exception:
         return None
+
+
+def live_price(ticker: str) -> float:
+    """Today's price in dollars, for a company whose statements are already loaded."""
+    import yfinance as yf
+    fi = yf.Ticker(ticker).fast_info
+    return float(fi["lastPrice"]) * to_usd(fi["currency"] or "USD")
 
 
 def yf_price(ticker: str) -> float | None:
@@ -498,6 +517,21 @@ def pick_revenue(tags: dict[str, dict], costs: dict, op_income: dict, bank: dict
     return out
 
 
+def fullest(tags) -> dict[str, float]:
+    """{year end: the largest figure any of these tags has for it}"""
+    out: dict[str, float] = {}
+    for values in tags:
+        for end, v in values.items():
+            out[end] = max(v, out.get(end, v))
+    return out
+
+
+def use_yahoo_d_and_a(sec: pd.Series, yahoo: pd.Series, sic: str | None) -> pd.Series:
+    """True for years where the SEC figure leaves out most of it (Cisco tags depreciation of property only).
+    Not for film and TV companies: Yahoo adds the cost of their shows, which is spent again every year."""
+    return yahoo.notna() & (sec.isna() | (yahoo > 1.3 * sec)) & (sic not in CONTENT_SIC)
+
+
 def split_factor(splits: pd.Series | None, filed: str | None) -> float:
     """How many of today's shares one share was worth on the filing date: the product of
     all stock splits after that date (e.g. NVIDIA's 10-for-1 in June 2024 -> 10)."""
@@ -522,6 +556,8 @@ def fetch_edgar(ticker: str, user_agent: str | None = None, price: float | None 
     eps_filed: dict = {}
     series = {f: _merged(facts, tags, f in INSTANT_FIELDS, eps_filed if f == "eps_diluted" else None)
               for f, tags in SEC_TAGS.items()}
+    # some tag a rounded, property-only figure from a footnote beside the full cash-flow line (Salesforce)
+    series["d_and_a"] = fullest(_annual_values(facts, t, False) for t in SEC_TAGS["d_and_a"])
     nii, fees = (_annual_values(facts, t, False) for t in ("InterestIncomeExpenseNet", "NoninterestIncome"))
     bank = {e: nii[e] + fees[e] for e in set(nii) & set(fees)}
     yahoo_rev = yahoo.financials["revenue"].dropna().to_dict() if yahoo else {}
@@ -693,6 +729,8 @@ def fetch_auto(ticker: str, max_years: int, sec_user_agent: str | None = None,
     yf_cd, yf_err = None, None
     try:
         yf_cd = fetch_yfinance(ticker, max_years)
+    except Busy:            # no price without Yahoo
+        raise
     except DataError as e:
         yf_err = e
     ua = sec_user_agent or os.environ.get("SEC_USER_AGENT")
@@ -730,6 +768,12 @@ def fetch_auto(ticker: str, max_years: int, sec_user_agent: str | None = None,
             if lowx.any():
                 fin.loc[lowx, "capex"] = yx[lowx]
                 ed.source += " (capex from Yahoo for " + ", ".join(fin.index[lowx]) + ": SEC tags incomplete)"
+            ya = yf_cd.financials["d_and_a"].reindex(fin.index)
+            lowa = use_yahoo_d_and_a(ed.financials["d_and_a"].reindex(fin.index), ya, ed.sic)
+            if lowa.any():
+                fin.loc[lowa, "d_and_a"] = ya[lowa]
+                ed.source += " (depreciation and amortization from Yahoo for " + ", ".join(fin.index[lowa]) + \
+                             ": SEC tags incomplete)"
             # debt: cross-check with Yahoo's debt excluding leases (long-term + current debt);
             # if the SEC figure is far lower, a tag was missed -> use Yahoo's
             yd = (yf_cd.financials["debt_ex_leases"].fillna(0) + yf_cd.financials["current_debt"].fillna(0))

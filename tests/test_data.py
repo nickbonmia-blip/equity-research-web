@@ -23,6 +23,41 @@ assert pick_revenue({"Revenues": {E: 80}, C: {E: 25}}, {}, {}, {}, {}) == {E: 80
 assert pick_revenue({"Revenues": {}, C: {E: 41}}, {}, {}, {E: 72}, {}) == {E: 72}
 assert pick_revenue({"Revenues": {E: 70}}, {}, {}, {E: 72}, {}) == {E: 70}
 
+# depreciation and amortization: the fullest SEC tag, then Yahoo where SEC is far short, but never for streaming
+assert data.fullest([{E: 1200, P: 1100}, {E: 3631}]) == {E: 3631, P: 1100}
+import pandas as pd  # noqa: E402
+sec_da, yahoo_da = pd.Series([700, 2400, None, 700]), pd.Series([2500, 2500, 90, None])
+assert list(data.use_yahoo_d_and_a(sec_da, yahoo_da, "3576")) == [True, False, True, False]
+assert not data.use_yahoo_d_and_a(sec_da, yahoo_da, "7841").any()
+
+# Yahoo refusing requests is not the same as an unknown ticker
+import yfinance  # noqa: E402
+real = yfinance.Ticker
+
+
+class YFRateLimitError(Exception):
+    pass
+
+
+class Refused:
+    income_stmt = balance_sheet = cashflow = pd.DataFrame()
+
+    def __init__(self, t):
+        pass
+
+    @property
+    def fast_info(self):
+        raise YFRateLimitError()
+
+
+yfinance.Ticker = Refused
+try:
+    data.load_company("KO", sec_user_agent="x")
+    raise AssertionError("must raise")
+except data.Busy as e:
+    assert "few minutes" in str(e)
+yfinance.Ticker = real
+
 # automatic peers: closest in size first, tiny companies apart, no foreign listings or excluded tickers
 assert closest_in_size("A", {"A": 100, "B": 90, "C": 10, "D": 50, "E": 1, "F.DE": 99, "G": 95}, {"A", "G"}) == \
     (["B", "D", "C"], ["E"])

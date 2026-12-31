@@ -29,11 +29,18 @@ SIGNUP = {"alphavantage": "https://www.alphavantage.co/support/#api-key",
           "finnhub": "https://finnhub.io/register"}
 
 
+def hosted() -> bool:
+    """On the public site. Both providers' free plans are for personal use, so it never asks them."""
+    return bool(os.environ.get("RENDER_EXTERNAL_HOSTNAME"))
+
+
 class SourceError(RuntimeError):
     pass
 
 
 def keys() -> dict[str, str]:
+    if hosted():
+        return {}
     found = {}
     if os.path.exists(KEYS_FILE):
         with open(KEYS_FILE) as f:
@@ -155,6 +162,8 @@ FETCHERS = {"alphavantage": fetch_alphavantage, "finnhub": fetch_finnhub}
 def fetch_all(ticker: str) -> tuple[dict[str, pd.DataFrame], dict[str, str]]:
     """Returns ({source name: figures}, {source name: why it was not used})."""
     have, found, missing = keys(), {}, {}
+    if hosted():
+        return found, missing
     for k, fn in FETCHERS.items():
         if k not in have:
             missing[NAMES[k]] = "no API key"

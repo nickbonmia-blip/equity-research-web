@@ -66,6 +66,7 @@ def reconcile(target) -> list[dict]:
             sec_v = vals.get("SEC (10-K)")
             others = [v for n, v in vals.items() if n != "SEC (10-K)" and v is not None]
             rev = used.at[y, "revenue"]
+            med = None
             if u is None or not others:
                 status, diff, agree = "Only one source", None, None
             else:
@@ -78,25 +79,45 @@ def reconcile(target) -> list[dict]:
                 if (status == "OK" and sec is not None and sec_v is not None and field != "revenue"
                         and abs(sec_v - u) > TOLERANCE * max(abs(sec_v), abs(u))):
                     status = "Resolved"     # the tool already replaced a wrong SEC figure
-            rows.append({"item": label, "field": field, "year": y, "values": vals, "used": u,
+            rows.append({"item": label, "field": field, "year": y, "values": vals, "used": u, "other": med,
                          "diff": diff, "agree": agree, "n_other": len(others), "status": status, "why": why})
     # share count (latest): Yahoo vs SEC basic weighted average
     sb = (target.options or {}).get("_basic_shares")
-    if sb:
+    if sb and sb > target.shares / 100:         # smaller: filed in millions (McDonald's), not comparable
         ys = target.shares
         diff = (sb - ys) / max(sb, ys)
         rows.append({"item": "Shares outstanding", "field": "shares", "year": used.index[-1],
-                     "values": {"SEC (10-K)": sb, "Yahoo": ys}, "used": target.shares, "diff": diff,
+                     "values": {"SEC (10-K)": sb, "Yahoo": ys}, "used": target.shares, "other": sb, "diff": diff,
                      "agree": None, "n_other": 1, "status": "Check" if abs(diff) > TOLERANCE else "OK",
                      "why": "per-share value (SEC = weighted average for the year, so small gaps are normal)"})
     return rows
 
 
-def summary(rows: list[dict]) -> str | None:
+def _amount(v: float, field: str) -> str:
+    n = f"{abs(v) / 1e9:,.1f}B" if abs(v) >= 999.5e6 else f"{abs(v) / 1e6:,.0f}M"
+    return f"{n} shares" if field == "shares" else ("-$" if v < 0 else "$") + n
+
+
+def summary(rows: list[dict]) -> dict | None:
+    """The flagged figures in plain words: {"text", "minor"}. Minor: nothing in the latest year is far off, and
+    every figure flagged there is the one the company filed."""
     bad = [r for r in rows if r["status"] == "Check"]
     if not bad:
         return None
-    items = sorted({f"{r['item']} {r['year']}" for r in bad if r["year"] == max(x["year"] for x in bad)})
-    count = "1 figure differs" if len(bad) == 1 else f"{len(bad)} figures differ"
-    return (f"{count} by more than 10% from the other sources (latest: {', '.join(items[:4])}). "
-            "Compare with the 10-K on the Data Check sheet of the Excel file.")
+    newest = max(r["year"] for r in rows)
+    top = max(bad, key=lambda r: (r["year"], abs(r["diff"])))
+
+    def origin(r):
+        return next((n for n, v in r["values"].items() if v is not None and abs(v - r["used"]) <= 0.005 * abs(v)), None)
+    src = {"SEC (10-K)": ", as filed with the SEC", None: ""}.get(origin(top), f", from {origin(top)}")
+    text = (f"{top['item']} for {top['year']}: this model uses {_amount(top['used'], top['field'])}{src}. "
+            f"Other sources show {_amount(top['other'], top['field'])}. "
+            + ("Some sources count leases as debt and others do not." if top["field"] == "total_debt" else
+               "Sources can define the same item differently."))
+    if top["field"] == "shares":
+        text = (f"This model uses {_amount(top['used'], 'shares')}, the current count from Yahoo. The company's latest annual "
+                f"filing averages {_amount(top['other'], 'shares')} over the year. Buybacks, new shares or a split can explain the gap.")
+    if len(bad) > 1:
+        text += f" {len(bad) - 1} other figure{'s' if len(bad) > 2 else ''} differ{'' if len(bad) > 2 else 's'} by more than 10%."
+    minor = all(r["year"] != newest or (abs(r["diff"]) <= 0.25 and origin(r) == "SEC (10-K)") for r in bad)
+    return {"text": text + " The Data Check sheet in the Excel file compares every source.", "minor": minor}

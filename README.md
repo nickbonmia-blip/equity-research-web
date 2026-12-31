@@ -19,7 +19,7 @@ so the time goes into the assumptions.
 1. **Pulls the company's financials.** Enter a ticker and up to five peers,
    or leave peers empty to have similar companies picked by industry and size. The app reads the
    company's 10-K data from SEC EDGAR and its price, share count and beta from Yahoo Finance.
-2. **Cross-checks the numbers.** With free API keys, Alpha Vantage and Finnhub are checked against the
+2. **Cross-checks the numbers.** On your own computer, with free API keys, Alpha Vantage and Finnhub are checked against the
    SEC figures. Any figure more than 10% from the median of the other sources is flagged.
 3. **Builds the discount rate.** WACC comes from peer betas (Blume-adjusted; peers with a beta outside
    0.1–2.5 are left out), today's U.S. Treasury yield and the company's cost of debt.
@@ -31,7 +31,7 @@ so the time goes into the assumptions.
 6. **Exports to Excel.** Download the full model with live formulas, a side-by-side data check of every
    source, WACC and sensitivity tables. Or upload **your own** DCF template: figures are written where
    your row labels and year headers match, and formulas are never overwritten.
-7. **Shows recent news.** Headlines that name the company, from Yahoo Finance and Finnhub, next to its latest
+7. **Shows recent news.** Headlines that name the company, from Yahoo Finance (and Finnhub on your own computer), next to its latest
    SEC filings. Each links to the original. A three-month share price line marks the days they came out.
 
 ![Company overview](docs/2-overview.jpg)
@@ -78,8 +78,8 @@ environment variables `SEC_USER_AGENT`, `ALPHAVANTAGE_API_KEY` and `FINNHUB_API_
 ## Host it online
 
 `render.yaml` sets the site up on [Render](https://render.com): in Render choose **New > Blueprint**,
-pick this repository, and fill in `SEC_USER_AGENT` (your name and email) and, optionally, the two API
-keys. Render keeps them private. When hosted, the site limits company loads to 15 per visitor and
+pick this repository, and fill in `SEC_USER_AGENT` (your name and email).
+Render keeps it private. When hosted, the site limits company loads to 15 per visitor and
 150 in total per hour, to stay within the free data limits.
 
 ## Data sources
@@ -88,8 +88,8 @@ keys. Render keeps them private. When hosted, the site limits company loads to 1
 |---|---|---|
 | SEC EDGAR (XBRL company facts) | Income statement, cash flow and balance sheet from 10-K filings; latest 8-K and 6-K filings | Name and email in `sec_contact.txt` |
 | Yahoo Finance (`yfinance`) | Price, shares outstanding, beta, peer multiples, filling gaps, headlines | Nothing |
-| Alpha Vantage | Cross-check of the reported figures | Free key (25 requests a day, about 8 companies) |
-| Finnhub | Cross-check against as-reported filings, headlines | Free key |
+| Alpha Vantage | Cross-check of the reported figures | Free key (25 requests a day, about 8 companies). Off on the public site |
+| Finnhub | Cross-check against as-reported filings, headlines | Free key. Off on the public site |
 | U.S. Treasury yield curve | Risk-free rate (Yahoo's 10-year yield as a fallback) | Nothing |
 
 Answers are cached for a day in `.cache/` so repeat lookups are fast and stay within free limits.
@@ -107,10 +107,11 @@ Answers are cached for a day in `.cache/` so repeat lookups are fast and stay wi
 
 ## Limitations
 
-- **Hosting is a demo setup.** On a public host every visitor shares one SEC contact and one set of
-  free API keys, and loads are capped per hour. Check each data provider's terms before showing their
+- **Hosting is a demo setup.** On a public host every visitor shares one SEC contact, and loads are
+  capped per hour. Alpha Vantage and Finnhub are off there, because their free plans are for personal use. Check each data provider's terms before showing their
   data to the public.
-- **U.S. SEC filers only.** Companies that don't file 10-Ks with the SEC can't be loaded from EDGAR.
+- **Companies that don't file 10-Ks with the SEC** (most foreign ones) rely on Yahoo Finance alone, converted to US
+  dollars at today's rate.
 - **Free data has gaps.** Figures can differ between sources; the data check flags gaps but does not
   decide which source is right. Check key figures against the company's 10-K.
 - **Template matching is a heuristic.** Uploaded templates are matched by row labels and year headers,
@@ -118,7 +119,7 @@ Answers are cached for a day in `.cache/` so repeat lookups are fast and stay wi
   number of the template's own that is still there. Pictures, text boxes and some drop-down lists are
   dropped from the filled copy, and the page says so.
 - **No accounts or saved work.** Loaded companies are kept in memory and are lost when the server stops.
-- **No automated test suite yet.**
+- **Tests are small scripts** in `tests/`, run by hand. They cover the data rules, the upload checks and the server.
 - For education and research, not investment advice.
 
 ## Credits

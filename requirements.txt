@@ -1,6 +1,13 @@
-numpy
-pandas
-openpyxl
-requests
-yfinance
-defusedxml
+# Exact versions on the live site (Python 3.12), so a deploy never brings in untested ones. Update on purpose, then run tests/.
+numpy==2.6.0; python_version >= "3.12"
+numpy; python_version < "3.12"
+pandas==3.1.2; python_version >= "3.12"
+pandas; python_version < "3.12"
+openpyxl==3.1.5; python_version >= "3.12"
+openpyxl; python_version < "3.12"
+requests==2.34.2; python_version >= "3.12"
+requests; python_version < "3.12"
+yfinance==1.9.0; python_version >= "3.12"
+yfinance; python_version < "3.12"
+defusedxml==0.7.1; python_version >= "3.12"
+defusedxml; python_version < "3.12"
