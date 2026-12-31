@@ -40,6 +40,7 @@ TICKER = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,9}$")
 SESSIONS: OrderedDict[str, object] = OrderedDict()      # id -> Research (newest 50)
 RECENT: OrderedDict[tuple, tuple] = OrderedDict()       # (ticker, *peers) -> (loaded at, Research, answer), newest 30
 KEEP = 6 * 3600                                         # seconds a loaded company is reused; its price is always fresh
+OLDEST = 24 * 3600                                      # oldest price shown, labelled, while Yahoo is down
 FILLING = threading.BoundedSemaphore(1)                 # one uploaded workbook open at a time
 SLOTS = threading.BoundedSemaphore(2)                   # full loads at once: each needs a lot of the host's 512 MB
 
@@ -128,9 +129,17 @@ def load(body, ip=None):
         raise ValueError("Use at most 5 peers.")
     found = recent(ticker, peers)
     if not found:
-        allow("full load", ip)
-        with SLOTS:
-            found = recent(ticker, peers) or fresh(ticker, peers)   # someone may have loaded it while we waited
+        try:
+            allow("full load", ip)
+            with SLOTS:
+                found = recent(ticker, peers) or fresh(ticker, peers)   # someone may have loaded it while we waited
+        except DataError as e:
+            found = saved(ticker, peers)
+            if not found and "no market prices" in str(e):
+                raise DataError(f"No share price for {ticker} is available right now. Check the ticker, "
+                                "or try again in a few minutes.") from e
+            if not found:
+                raise
     r, answer = found
     sid = secrets.token_urlsafe(16)
     SESSIONS[sid] = r
@@ -148,20 +157,30 @@ def recent(ticker, peers):
         price = live_price(r.target.ticker)
         if not (math.isfinite(price) and price > 0):
             return None
-    except Exception:       # never show an old price as today's
-        return None
-    answer = {**answer, "price": price}
+    except Exception as e:  # a full load would be refused too, and asking more makes it last longer
+        return saved(ticker, peers) if type(e).__name__ == "YFRateLimitError" else None
+    r, answer = replace(r, target=replace(r.target, price=price)), {**answer, "price": price, "price_at": time.time()}
     if not answer["news"]["ok"]:
         answer["news"] = company_news(r.target.ticker, r.target.name, sec_contact())
-    return replace(r, target=replace(r.target, price=price)), answer
+    RECENT[(ticker, *peers)] = at, r, answer
+    return r, answer
+
+
+def saved(ticker, peers):
+    """The same, at its last known price and marked as such, for when Yahoo is down. None if there is no recent one."""
+    _, r, answer = RECENT.get((ticker, *peers), (0, None, None))
+    if not r or time.time() - answer["price_at"] > OLDEST:
+        return None
+    day = date.fromtimestamp(answer["price_at"]).isoformat()
+    return replace(r, target=replace(r.target, price_date=day)), {**answer, "price_old": True}
 
 
 def fresh(ticker, peers):
     r = load_research(ticker, peers, sec_user_agent=sec_contact())
     answer = describe(r)
-    RECENT.pop((ticker, *peers), None)
     if r.skipped:           # a peer failed, maybe only for a moment: try it again next time
         return r, answer
+    RECENT.pop((ticker, *peers), None)
     RECENT[(ticker, *peers)] = time.time(), r, answer
     while len(RECENT) > 30:
         RECENT.popitem(last=False)
@@ -195,7 +214,7 @@ def describe(r):
            ("revenue", "operating_income", "net_income", "free_cash_flow", "total_debt", "cash")}
            for y in t.financials.index}
     return {
-        "name": t.name, "ticker": t.ticker, "price": t.price, "source": t.source,
+        "name": t.name, "ticker": t.ticker, "price": t.price, "price_at": time.time(), "source": t.source,
         "financials": fin, "history": history(r), "warnings": warnings,
         "data_note": summary(reconcile(t)),
         "peers": [{"ticker": c.company.ticker, "used": c.used, "reason": c.reason,

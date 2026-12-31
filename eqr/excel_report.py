@@ -314,7 +314,7 @@ def build_workbook(target: CompanyData, peers: list[CompanyData], dcf=None, path
     ny = len(years)
     yc = [col(3 + j) for j in range(ny)]          # year columns on Financials / Metrics (C..)
     last_c, first_c = yc[-1], yc[0]
-    today = date.today().isoformat()
+    today = target.price_date or date.today().isoformat()
 
     # ================================================================ Financials
     ws = ws_fin

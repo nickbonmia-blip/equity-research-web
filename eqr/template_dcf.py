@@ -134,7 +134,7 @@ def fill_template(target: CompanyData, peers: list, out_path: str | None = None,
     _put(cv, "D4", date.today())
     if target.fy_end:
         _put(cv, "D6", date.fromisoformat(target.fy_end))
-    _put(cv, "D8", target.price, f"Share price at data pull, {date.today().isoformat()}. {src}")
+    _put(cv, "D8", target.price, f"Share price at data pull, {target.price_date or date.today().isoformat()}. {src}")
     wb["Output Real"]["B2"].value = f"{target.name} ({target.ticker})"
 
     # ---------------- Revenue Build: history + growth (blend rule)

@@ -32,7 +32,8 @@ price[0] = 60.0
 b = server.load({"ticker": "acme "})
 assert loads == ["ACME"] and a["id"] != b["id"]
 assert b["price"] == server.SESSIONS[b["id"]].target.price == 60 and server.SESSIONS[a["id"]].target.price != 60
-assert {k: v for k, v in a.items() if k not in ("id", "price")} == {k: v for k, v in b.items() if k not in ("id", "price")}
+assert {k: v for k, v in a.items() if k not in ("id", "price", "price_at")} == \
+    {k: v for k, v in b.items() if k not in ("id", "price", "price_at")}
 assert server.TICKER.match("7203.T") and server.TICKER.match("BRK-B") and not server.TICKER.match("../X")
 # other peers, no live price, or an old copy: a full load
 server.load({"ticker": "ACME", "peers": "PEER"})
@@ -49,6 +50,49 @@ server.load_research = lambda *x, **k: skip(whole(*x, **k))
 server.load({"ticker": "OTHER"})
 server.load({"ticker": "OTHER"})
 assert len(loads) == 6, loads
+# Yahoo down: a saved company opens at its last known price, marked as old; anything else shows the error
+from yfinance.exceptions import YFRateLimitError  # noqa: E402
+from eqr.data import Busy  # noqa: E402
+
+
+def refuse(*x, **k):
+    raise YFRateLimitError()
+
+
+def busy(*x, **k):
+    raise Busy("Yahoo Finance is limiting requests right now.")
+
+
+price[0] = 70.0
+assert "price_old" not in server.load({"ticker": "ACME"})
+server.live_price, server.load_research = refuse, busy
+for at in (server.RECENT[key][0], 0):       # still within KEEP, and past it
+    server.RECENT[key] = (at, *server.RECENT[key][1:])
+    old = server.load({"ticker": "ACME"})
+    t = server.SESSIONS[old["id"]].target
+    assert old["price_old"] and old["price"] == t.price == 70 and t.price_date == server.date.today().isoformat()
+server.live_price = no_price                # down in another way
+assert server.load({"ticker": "ACME"})["price_old"]
+good = server.RECENT[key]
+server.load_research = lambda *x, **k: skip(whole(*x, **k))
+server.load({"ticker": "ACME"})
+assert server.RECENT[key] is good           # a partial load does not replace a good one
+server.load_research = busy
+server.RECENT[key] = (good[0], good[1], {**good[2], "price_at": server.time.time() - server.OLDEST - 1})
+for ticker in ("ACME", "NEWCO"):            # too old, never loaded
+    try:
+        server.load({"ticker": ticker})
+        raise AssertionError("must raise")
+    except Busy:
+        pass
+server.load_research = lambda *x, **k: (_ for _ in ()).throw(server.DataError("EDGAR has no market prices. Pass --price"))
+try:
+    server.load({"ticker": "NEWCO"})
+    raise AssertionError("must raise")
+except server.DataError as e:
+    assert "try again in a few minutes" in str(e) and "--price" not in str(e)
+server.RECENT[key] = good
+server.load_research, server.live_price = whole, lambda t: price[0]
 # a dropped session has its own error, so the page knows to load the company again
 try:
     server.assumptions({"id": "gone"})

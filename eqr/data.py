@@ -99,6 +99,7 @@ class CompanyData:
     source_status: dict | None = None            # {provider: why it was not used}
     reported_in: str = "USD"     # currency of the company's own statements; every figure here is in dollars
     fx: float = 1.0              # US dollars per unit of reported_in, already applied
+    price_date: str | None = None                # set when the price is an older, saved one
 
     def latest(self) -> pd.Series:
         return self.financials.iloc[-1]

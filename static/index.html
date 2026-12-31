@@ -575,7 +575,7 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
  <div class="banner"><canvas id="fan2" aria-hidden="true"></canvas>
  <div class="head">
   <div><h2><span id="name"></span><span class="tick" id="tick"></span></h2><p class="hint" id="srcLine"></p></div>
-  <div class="quote"><small>Share price today</small><span id="priceNow"></span></div>
+  <div class="quote"><small id="priceLabel">Share price today</small><span id="priceNow"></span></div>
  </div>
  <div class="kpis" id="kpis"></div>
  <div class="xlbar"><div><h3>The Excel model is ready</h3><p>Download it now and forecast in Excel, or add your own numbers in Assumptions first.</p><p class="msg" id="xlTopMsg" role="status"></p></div>
@@ -1774,6 +1774,8 @@ function meter(v){if(v==null)return "n/a";const s=el("span",times(v),"meter"),ba
 function show(){
  valued=null;$("result").hidden=true;$("company").hidden=false;$("tplResult").hidden=true;say("xlError");document.body.classList.add("loaded");
  $("name").textContent=data.name;$("tick").textContent=data.ticker;popIn($("priceNow"),data.price);
+ $("priceLabel").textContent=data.price_old?"Last known share price":"Share price today";
+ $("bars").setAttribute("aria-label",`Value by method compared with ${data.price_old?"the last known":"today’s"} price`);
  $("srcLine").textContent="Statements from "+data.source.split(":")[0].split(" (")[0].replace(" XBRL companyfacts","");
  const years=Object.keys(data.financials),l=data.financials[years.at(-1)],p=data.financials[years.at(-2)]||{};
  const g=p.revenue?l.revenue/p.revenue-1:null,m=l.revenue?l.operating_income/l.revenue:null,fm=l.revenue&&l.free_cash_flow!=null?l.free_cash_flow/l.revenue:null;
@@ -1785,7 +1787,7 @@ function show(){
  $("stories").replaceChildren(...all.slice(0,4));$("moreStories").replaceChildren(...all.slice(4));$("moreBtn").hidden=all.length<5;fold(false);$("moreNews").hidden=!all.length;
  $("filings").replaceChildren(...data.news.filings.map(n=>headline(n)));$("secFilings").hidden=!data.news.filings.length;
  [...$("metrics").children].forEach((b,i)=>b.lastChild.textContent=big(Object.values(data.financials).at(-1)[METRICS[i][0]]));
- notes($("warnings"),data.warnings);if(data.data_note)$("warnings").append(el("div",data.data_note.text,"note"+(data.data_note.minor?" calm":"")));live=null;$("chart").was=null;$("mix").replaceChildren();document.querySelectorAll(".full").forEach(d=>d.open=false);
+ notes($("warnings"),[...(data.price_old?[`Yahoo Finance is not answering right now, so this uses the last known price, from ${new Date(data.price_at*1000).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}. Load the company again later for today’s price.`]:[]),...data.warnings]);if(data.data_note)$("warnings").append(el("div",data.data_note.text,"note"+(data.data_note.minor?" calm":"")));live=null;$("chart").was=null;$("mix").replaceChildren();document.querySelectorAll(".full").forEach(d=>d.open=false);
  table($("fin"),["",...years.map(y=>"FY"+y)],[...METRICS]
   .map(([k,n])=>[n,...years.map(y=>mm(data.financials[y][k]))]));
  table($("peerTable"),["Ticker",term("Beta","Peer beta"),term("EV/EBITDA"),"In discount rate"],data.peers.map(p=>[p.ticker,p.beta==null?"n/a":p.beta.toFixed(2),meter(p.ev_ebitda),el("span",p.used?"Yes":"No, "+p.reason,p.used?"yes":"no")]));
@@ -1844,7 +1846,7 @@ function football(v,play){
   if(play&&!reduced){const o={duration:500,easing:EASE};stem.style.transformOrigin=`${cx}px 0`;
    stem.animate([{transform:"scaleX(0)"},{transform:"none"}],o);dot.animate([{transform:`translateX(${cx-X}px)`},{transform:"none"}],o)}});
  mk("line",{x1:cx,x2:cx,y1:28,y2:foot,class:"today"});
- mk("text",{x:Math.min(Math.max(cx,L+48),W-48),y:16,"text-anchor":"middle",class:"now"},"Today "+money(now))}
+ mk("text",{x:Math.min(Math.max(cx,L+48),W-48),y:16,"text-anchor":"middle",class:"now"},(data.price_old?"Last price ":"Today ")+money(now))}
 
 $("valueForm").oninput=e=>{if("copied" in e.target.dataset){delete e.target.dataset.copied;if(!copied().length)copyState()}$("result").hidden=true;drawLive()};
 $("valueForm").onchange=drawLive;
@@ -1854,7 +1856,7 @@ $("valueForm").onsubmit=async e=>{e.preventDefault();say("formError");busy($("ca
  const d=data;try{const v=await (await post("/api/value",payload())).json();if(d!==data)return busy($("calcBtn"),false);valued=v; /* another company was loaded meanwhile */
   $("result").hidden=false;popIn($("price"),v.price_blended);
   const up=v.upside_blended>=0;$("upside").className=up?"up":"down";
-  $("upside").textContent=`${pct(Math.abs(v.upside_blended))} ${up?"above":"below"} today’s price`;
+  $("upside").textContent=`${pct(Math.abs(v.upside_blended))} ${up?"above":"below"} ${data.price_old?"the last known":"today’s"} price`;
   notes($("valueWarnings"),v.warnings,"bad");
   table($("detail"),["",""],[["WACC",pct(v.wacc)],["Beta",v.beta.toFixed(2)],["Cost of equity",pct(v.cost_of_equity)],["After-tax cost of debt",pct(v.cost_of_debt_after_tax)],["Exit multiple",times(v.exit_multiple)],["Perpetuity growth",pct(v.perpetuity_growth)]].map(([n,x])=>[term(n),x]));
   const y=+Object.keys(data.financials).at(-1);
