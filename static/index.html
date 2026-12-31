@@ -209,7 +209,6 @@ main h2:focus{outline:0}
 .meter i{display:block;height:4px;margin-top:var(--space-1);border-radius:2px;background:var(--color-accent);transform:scaleX(var(--v));transform-origin:right}
 .banner{position:relative;overflow:clip;padding:var(--space-10) var(--space-10) var(--space-6);border-radius:var(--radius-panel);background:var(--color-panel);--color-rule:var(--color-panel-rule);--color-muted:var(--color-panel-ink);--color-ink:var(--color-panel-text);--color-ok:var(--color-ink);--color-bad:var(--color-panel-bad);color:var(--color-ink)}
 .banner>*{position:relative}
-#fan2{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #overview{padding-top:var(--space-6)}
 h2{font-size:var(--text-2xl);line-height:1.12;letter-spacing:-.025em}
 h3{font-size:var(--text-lg);line-height:1.35;letter-spacing:-.01em}
@@ -572,7 +571,7 @@ footer{padding-block:var(--space-8);border-top:1px solid var(--color-rule);font-
 
 <div class="wrap" id="company" hidden>
 <section id="overview">
- <div class="banner"><canvas id="fan2" aria-hidden="true"></canvas>
+ <div class="banner">
  <div class="head">
   <div><h2><span id="name"></span><span class="tick" id="tick"></span></h2><p class="hint" id="srcLine"></p></div>
   <div class="quote"><small id="priceLabel">Share price today</small><span id="priceNow"></span></div>
@@ -1796,7 +1795,7 @@ function show(){
  $("multHint").textContent=`Leave these empty to use the peer median multiple (${times(data.exit_multiple)}) and 2.5% growth. The peer median is capped so it never implies more than 3% growth forever. Today’s risk-free rate is ${pct(data.risk_free)}.`;
  $("peerNote").hidden=!autoPeers;$("peerNote").textContent=data.peers.length?"You left peers empty, so these were picked for you: similar companies, closest in size. To use your own, type them at the top and load again.":"No similar companies were found. Type peers at the top and load again.";
  $("xlTitle").textContent=`The full ${data.ticker} model, in Excel`;say("xlTopMsg");say("xlAnswerMsg");
- openBanner();metric=0;[...$("metrics").children].forEach((b,j)=>b.setAttribute("aria-pressed",!j));page=0;openPage(0);if(PAGES.includes(location.hash.slice(1)))history.replaceState(null,"","#overview")}
+ metric=0;[...$("metrics").children].forEach((b,j)=>b.setAttribute("aria-pressed",!j));page=0;openPage(0);if(PAGES.includes(location.hash.slice(1)))history.replaceState(null,"","#overview")}
 
 function sheet(){
  const past=Object.keys(data.history.growth).slice(-3),next=+past.at(-1),t=$("inputs"),head=el("thead"),body=el("tbody");
@@ -1932,27 +1931,10 @@ if(!reduced&&matchMedia("(hover:hover) and (pointer:fine)").matches){const sheet
  const go=(x,y)=>{to[0]=x;to[1]=y;if(!on){then=performance.now();on=requestAnimationFrame(step)}};
  box.addEventListener("pointermove",e=>{const r=box.getBoundingClientRect();go(-((e.clientY-r.top)/r.height-.5)*8,((e.clientX-r.left)/r.width-.5)*10)});box.addEventListener("pointerleave",()=>go(0,0))}
 
-/* One past, many futures. */
-const css=getComputedStyle(document.body),tone=n=>css.getPropertyValue("--color-"+n);
-const noise=(k,t)=>Math.sin(k*12.9+t*6)*.5+Math.sin(k*4.7+t*13)*.28+Math.sin(k*7.3+t*27)*.14;
-function fan(c,{at,y,s,lean,clock,past,future,alpha,grow=1}){
- const d=Math.min(2,devicePixelRatio),w=c.clientWidth,h=c.clientHeight;if(!w)return;
- if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
- const x=c.getContext("2d");x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);const X=w*at,Y=h*y,u=s*.09;x.lineWidth=1;
- x.strokeStyle=past;x.globalAlpha=alpha[0];x.beginPath();for(let i=0;i<=90;i++){const t=i/90;x.lineTo(X*t,Y+(1-t)*s*.12+(noise(3,t*1.6)-noise(3,1.6))*u*.8*(1-t**6))}x.stroke();
- x.strokeStyle=future;for(let k=0;k<34;k++){const q=(k/33-.5)*2;x.globalAlpha=alpha[1]*(1-Math.abs(q)*.75);x.beginPath();
-  for(let i=0;i<=70*grow;i++){const t=i/70;x.lineTo(X+(w-X)*t,Y-(lean*2.6*t+q*.42*t**.8)*s-noise(k,t+clock*.035)*u*t)}x.stroke()}
- x.globalAlpha=alpha[2];x.fillStyle=future;x.beginPath();x.arc(X,Y,4,0,7);x.fill();x.globalAlpha=1}
 /* The opening drawing tries another growth rate every few seconds. */
 {const RATES=[.1,.17,.05,-.06,.13];let paused=reduced,lap=0;
  setInterval(()=>{if(!paused&&!document.hidden&&!document.body.classList.contains("loaded"))heroFig.play(RATES[++lap%RATES.length])},3000);
  $("pause").onclick=()=>{paused=!paused;$("pause").textContent=paused?"Play motion":"Pause motion"}}
-
-/* In the company banner the fan opens once, then holds still. */
-let opened=1;
-const banner=()=>{const c=$("fan2");fan(c,{at:.42,y:.62,s:c.clientHeight*1.1,lean:.04,clock:opened,past:tone("panel-ink"),future:tone("panel-ink"),alpha:[.1,.17,.3],grow:1-(1-opened)**3})};
-function openBanner(){if(reduced)return banner();const t0=performance.now();(function f(t){opened=Math.min(1,Math.max(0,(t-t0)/1600));banner();if(opened<1)requestAnimationFrame(f)})(t0)}
-new ResizeObserver(banner).observe($("fan2"));
 </script>
 </body>
 </html>
