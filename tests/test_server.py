@@ -209,8 +209,23 @@ wb.active["XFD1048576"] = 1         # one cell in the far corner once took 2 GB
 wb.save(out)
 pipeline.fill_custom(server.SESSIONS[b["id"]], out.getvalue(), "t.xlsx", None)
 
-# the public site never asks Alpha Vantage or Finnhub, even with keys set
+# nothing typed: no assumptions in the Excel file, and no forecast worked out from last year's figures
 import os  # noqa: E402
+import tempfile  # noqa: E402
+from openpyxl import load_workbook  # noqa: E402
+from eqr.template_dcf import INPUT_ROWS, ZERO_ROWS  # noqa: E402
+
+with tempfile.TemporaryDirectory() as d:
+    r, inputs, mult, growth = server.assumptions({"id": b["id"], "inputs": {}}, partial=True)
+    server.excel(r, inputs, d + "/m.xlsx", mult, growth)
+    wb = load_workbook(d + "/m.xlsx")
+    typed = [*INPUT_ROWS.values(), *ZERO_ROWS]
+    assert all(wb[s][f"{c}{row}"].value is None for s, row in typed for c in "IJKLM")
+    for s, rows in (("Revenue Build", (7, 15)), ("COGS & OpEx Build", (10, 16)), ("CapEx & D&A Build", (10, 11)),
+                    ("Working Capital Build", (12, 25)), ("Revenue to FCF", (7, 20, 38))):
+        assert all(wb[s][f"{c}{row}"].value.startswith("=IF(COUNT(") for row in rows for c in "IJKLM"), s
+
+# the public site never asks Alpha Vantage or Finnhub, even with keys set
 from eqr import sources  # noqa: E402
 
 os.environ["FINNHUB_API_KEY"] = "test"

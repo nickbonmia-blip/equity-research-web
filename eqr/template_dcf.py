@@ -368,6 +368,8 @@ def write_inputs(wb, inputs: dict[str, list[float]]):
         for col, v in zip(PROJ, inputs[key]):
             if v is not None:
                 wb[sheet][f"{col}{row}"].value = v
+    if all(v is None for row in inputs.values() for v in row):
+        return                  # nothing typed: no assumptions in the file at all
     for sheet, row in ZERO_ROWS:
         for col in PROJ:
             wb[sheet][f"{col}{row}"].value = 0.0
